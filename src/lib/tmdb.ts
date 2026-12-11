@@ -7,6 +7,8 @@ export interface Title {
   year: number | null
   posterPath: string | null
   genreIds: number[]
+  voteCount?: number // TMDB audience: how many people rated it
+  voteAverage?: number // TMDB average rating, out of 10
 }
 
 export interface TitleDetails extends Title {
@@ -37,6 +39,7 @@ function toTitle(r: any, type: MediaType): Title {
     year: yearOf(type === 'movie' ? r.release_date : r.first_air_date),
     posterPath: r.poster_path ?? null,
     genreIds: r.genre_ids ?? (r.genres ?? []).map((g: { id: number }) => g.id),
+    ...(r.vote_count != null && { voteCount: r.vote_count, voteAverage: r.vote_average ?? 0 }),
   }
 }
 
@@ -52,9 +55,19 @@ const onlyTitles = (results: any[], fallback?: MediaType): Title[] => // eslint-
 
 export const getTrending = async (): Promise<Title[]> => onlyTitles((await get('/trending/all/week')).results)
 
-/** Most-voted titles of all time, page by page: the ones people are likely to have seen. */
+/** Most-voted films and series of a given year. */
+export const getTopOfYear = async (type: MediaType, year: number): Promise<Title[]> =>
+  onlyTitles(
+    (await get(`/discover/${type}`, {
+      sort_by: 'vote_count.desc',
+      [type === 'movie' ? 'primary_release_year' : 'first_air_date_year']: String(year),
+    })).results,
+    type,
+  )
+
+/** Most-voted titles of all time, page by page: the ones people are most likely to have seen. */
 export const getPopular = async (type: MediaType, page: number): Promise<Title[]> =>
-  onlyTitles((await get(`/${type}/top_rated`, { page: String(page) })).results, type)
+  onlyTitles((await get(`/discover/${type}`, { sort_by: 'vote_count.desc', page: String(page) })).results, type)
 
 export const getRecommendations = async (type: MediaType, id: number): Promise<Title[]> =>
   onlyTitles((await get(`/${type}/${id}/recommendations`)).results, type)

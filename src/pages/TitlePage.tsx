@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent } from 'react'
+import { useEffect, useRef, useState, type TouchEvent } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router'
 import { useSession } from '../auth/session'
 import { Poster } from '../components/Poster'
@@ -53,19 +53,21 @@ export function TitlePage() {
   ].filter(Boolean)
 
   // Swipe left or right on the sheet (not on the rating track) to step through the list
-  const onDown = (e: PointerEvent) => {
-    swipeFrom.current = e.pointerType === 'touch' && !(e.target as Element).closest('.rating-track') ? { x: e.clientX, y: e.clientY } : null
+  const onTouchStart = (e: TouchEvent) => {
+    const p = e.touches[0]
+    swipeFrom.current = e.touches.length === 1 && !(e.target as Element).closest('.rating-track, dialog') ? { x: p.clientX, y: p.clientY } : null
   }
-  const onUp = (e: PointerEvent) => {
+  const onTouchEnd = (e: TouchEvent) => {
     const s = swipeFrom.current
     swipeFrom.current = null
-    if (!s) return
-    const dx = e.clientX - s.x
-    if (Math.abs(dx) > 70 && Math.abs(dx) > 2 * Math.abs(e.clientY - s.y)) go(dx < 0 ? next : prev)
+    const p = e.changedTouches[0]
+    if (!s || !p) return
+    const dx = p.clientX - s.x
+    if (Math.abs(dx) > 60 && Math.abs(dx) > 1.5 * Math.abs(p.clientY - s.y)) go(dx < 0 ? next : prev)
   }
 
   return (
-    <article className="sheet" onPointerDown={onDown} onPointerUp={onUp}>
+    <article className="sheet" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
       {(prev || next) && (
         <nav className="stepper" aria-label="Parcourir la liste">
           <button type="button" disabled={!prev} onClick={() => go(prev)}><Chevron dir="left" /> Précédent</button>

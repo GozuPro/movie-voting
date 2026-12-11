@@ -28,13 +28,14 @@ function Chip({ on, label, onClick }: { on: boolean; label: string; onClick: () 
   return <button type="button" className="chip" aria-pressed={on} onClick={onClick}>{label}</button>
 }
 
-export function Tonight({ ratings, watchlist, now = new Date() }: { ratings: Rating[]; watchlist: WatchItem[]; now?: Date }) {
+export function Tonight({ ratings, watchlist, now = new Date(), rand = Math.random }: { ratings: Rating[]; watchlist: WatchItem[]; now?: Date; rand?: () => number }) {
   const { forYou, trending, error } = useForYou(ratings, watchlist)
   const [w, setW] = useState<Wishes>(NO_WISHES)
   const [shown, setShown] = useState<Shown[] | null>(null)
+  const [draw, setDraw] = useState(0) // bumped by « D'autres idées » to shuffle again
   const candidates = useMemo(
-    () => ideas({ forYou, watchlist, trending: trending ?? [], ratings }, w).slice(0, MAX_LOOKUPS),
-    [forYou, watchlist, trending, ratings, w],
+    () => ideas({ forYou, watchlist, trending: trending ?? [], ratings }, w, rand).slice(0, MAX_LOOKUPS),
+    [forYou, watchlist, trending, ratings, w, draw], // eslint-disable-line react-hooks/exhaustive-deps
   )
   const key = candidates.map(ratingId).join(',') + w.length
 
@@ -98,7 +99,10 @@ export function Tonight({ ratings, watchlist, now = new Date() }: { ratings: Rat
       )}
       {others.length > 0 && (
         <>
-          <h3 className="others-title">Autres idées</h3>
+          <div className="others-head">
+            <h3 className="others-title">Autres idées</h3>
+            <button type="button" className="chip" onClick={() => setDraw((d) => d + 1)}>Mélanger</button>
+          </div>
           <ul className="results others">
             {others.map((t) => (
               <li key={ratingId(t)}>

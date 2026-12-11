@@ -13,7 +13,7 @@ const sources = {
 }
 
 test('without wishes: recommendations, then list, then trends, no duplicates or rated titles', () => {
-  const r = ideas(sources, NO_WISHES)
+  const r = ideas(sources, NO_WISHES, () => 0.5)
   expect(r.map((i) => i.tmdbId)).toEqual([1, 2, 3])
   expect(r.map((i) => i.because)).toEqual(['Parce que tu as aimé Past Lives', 'Dans ta liste À voir', 'Tendance de la semaine'])
 })
@@ -33,4 +33,10 @@ test('2 h max keeps series and films of 120 min or less', () => {
 test('end time is rounded up to 5 minutes', () => {
   expect(endTime(new Date(2026, 11, 11, 21, 31), 124)).toBe('23 h 35')
   expect(endTime(new Date(2026, 11, 11, 23, 30), 46)).toBe('0 h 20')
+})
+test('little-known titles are left out, except the ones in my list', () => {
+  const quiet = { ...t(7, [18]), voteCount: 12, voteAverage: 6 }
+  const r = ideas({ ...sources, trending: [quiet], watchlist: [{ ...quiet, tmdbId: 8, addedAt: 1 }] }, NO_WISHES)
+  expect(r.map((i) => i.tmdbId)).toEqual(expect.arrayContaining([8]))
+  expect(r.map((i) => i.tmdbId)).not.toContain(7)
 })
