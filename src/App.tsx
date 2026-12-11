@@ -3,6 +3,7 @@ import { AuthGate } from './auth/AuthGate'
 import { SessionContext, useFirebaseSession } from './auth/session'
 import { isConfigured } from './lib/firebase'
 import { AccountPage } from './pages/AccountPage'
+import { DiscoverPage } from './pages/DiscoverPage'
 import { MyTitlesPage } from './pages/MyTitlesPage'
 import { RatePage } from './pages/RatePage'
 import { TitlePage } from './pages/TitlePage'
@@ -13,12 +14,14 @@ export function Shell() {
       <nav className="tabs" aria-label="Navigation">
         <NavLink to="/" end>Noter</NavLink>
         <NavLink to="/mes-titres">Mes titres</NavLink>
+        <NavLink to="/decouvrir">Découvrir</NavLink>
         <NavLink to="/compte">Compte</NavLink>
       </nav>
       <main className="page">
         <Routes>
           <Route path="/" element={<RatePage />} />
           <Route path="/mes-titres" element={<MyTitlesPage />} />
+          <Route path="/decouvrir" element={<DiscoverPage />} />
           <Route path="/titre/:type/:id" element={<TitlePage />} />
           <Route path="/compte" element={<AccountPage />} />
           <Route path="*" element={<RatePage />} />
