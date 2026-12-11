@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { useSession } from '../auth/session'
 import { Poster } from '../components/Poster'
+import { browseState, titlePath } from '../lib/browse'
 import { filterRatings, type Rating, type RatingSort } from '../lib/filter'
 import { ratingId, useRatings } from '../lib/ratings'
 import type { MediaType } from '../lib/tmdb'
@@ -11,9 +12,11 @@ export function MyTitles({ ratings }: { ratings: Rating[] }) {
   const [type, setType] = useState<MediaType | ''>('')
   const [minRating, setMinRating] = useState(0)
   const [genre, setGenre] = useState('')
+  const [year, setYear] = useState(0)
   const [sort, setSort] = useState<RatingSort>('date')
   const genres = useMemo(() => [...new Set(ratings.flatMap((r) => r.genres))].sort((a, b) => a.localeCompare(b, 'fr')), [ratings])
-  const shown = filterRatings(ratings, { query, type: type || undefined, minRating, genre }, sort)
+  const years = useMemo(() => [...new Set(ratings.map((r) => r.year).filter((y): y is number => !!y))].sort((a, b) => b - a), [ratings])
+  const shown = filterRatings(ratings, { query, type: type || undefined, minRating, genre, year }, sort)
 
   if (ratings.length === 0)
     return (
@@ -39,6 +42,10 @@ export function MyTitles({ ratings }: { ratings: Rating[] }) {
           <option value="">Tous</option>
           {genres.map((g) => <option key={g}>{g}</option>)}
         </select></label>
+        <label>Année<select value={year} onChange={(e) => setYear(Number(e.target.value))}>
+          <option value={0}>Toutes</option>
+          {years.map((y) => <option key={y} value={y}>{y}</option>)}
+        </select></label>
         <label>Tri<select value={sort} onChange={(e) => setSort(e.target.value as RatingSort)}>
           <option value="date">Plus récents</option>
           <option value="rating">Mieux notés</option>
@@ -50,7 +57,7 @@ export function MyTitles({ ratings }: { ratings: Rating[] }) {
       <ul className="grid">
         {shown.map((r) => (
           <li key={ratingId(r)}>
-            <Link to={`/titre/${r.type}/${r.tmdbId}`} aria-label={`${r.title}, noté ${r.rating} sur 10`}>
+            <Link to={titlePath(r)} state={browseState(shown)} aria-label={`${r.title}, noté ${r.rating} sur 10`}>
               <Poster path={r.posterPath} title={r.title} />
               <span className="badge">{r.rating}</span>
               <span className="grid-title">{r.title}</span>

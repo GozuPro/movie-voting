@@ -1,4 +1,4 @@
-import { useRef, type CSSProperties, type KeyboardEvent } from 'react'
+import { useRef, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
 
 const STEPS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 
@@ -13,6 +13,25 @@ export function RatingBar({ label, value, onChange }: { label: string; value: nu
     onChange(next)
     buttons.current[next - 1]?.focus()
   }
+  // Drag along the track: the note follows the finger
+  const dragging = useRef(false)
+  const noteAt = (e: PointerEvent) => {
+    const r = e.currentTarget.getBoundingClientRect()
+    return Math.min(10, Math.max(1, Math.floor(((e.clientX - r.left) / r.width) * 10) + 1))
+  }
+  const onDown = (e: PointerEvent) => {
+    dragging.current = true
+    e.currentTarget.setPointerCapture?.(e.pointerId)
+    const n = noteAt(e)
+    if (n !== value) onChange(n)
+  }
+  const onMove = (e: PointerEvent) => {
+    if (!dragging.current) return
+    const n = noteAt(e)
+    if (n !== value) onChange(n)
+  }
+  const stop = () => { dragging.current = false }
+
   return (
     <div className="rating">
       <div className="rating-head">
@@ -27,6 +46,10 @@ export function RatingBar({ label, value, onChange }: { label: string; value: nu
         role="radiogroup"
         aria-labelledby="rating-label"
         onKeyDown={onKey}
+        onPointerDown={onDown}
+        onPointerMove={onMove}
+        onPointerUp={stop}
+        onPointerCancel={stop}
         style={{ '--fill': value ? value - 1 : 0 } as CSSProperties}
       >
         {STEPS.map((n) => (
@@ -39,7 +62,7 @@ export function RatingBar({ label, value, onChange }: { label: string; value: nu
             aria-label={`Note ${n} sur 10`}
             tabIndex={value === n || (value === null && n === 1) ? 0 : -1}
             className={value !== null && n <= value ? 'on' : ''}
-            onClick={() => onChange(n)}
+            onClick={() => n !== value && onChange(n)}
           >
             <span className="notch" aria-hidden="true" />
             <span className="num" aria-hidden="true">{n}</span>

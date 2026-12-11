@@ -1,4 +1,5 @@
 import { Link } from 'react-router'
+import { browseState, titlePath } from '../lib/browse'
 import type { Title } from '../lib/tmdb'
 import { Poster } from './Poster'
 
@@ -8,7 +9,7 @@ export function TitleRow({ titles, caption }: { titles: Title[]; caption?: (t: T
     <ul className="row">
       {titles.map((t) => (
         <li key={`${t.type}-${t.tmdbId}`}>
-          <Link to={`/titre/${t.type}/${t.tmdbId}`}>
+          <Link to={titlePath(t)} state={browseState(titles)}>
             <Poster path={t.posterPath} title={t.title} />
             <span className="grid-title">{t.title}</span>
             {caption && <small className="row-caption">{caption(t)}</small>}

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { useSession } from '../auth/session'
 import { Poster } from '../components/Poster'
+import { browseState, titlePath } from '../lib/browse'
 import type { Rating } from '../lib/filter'
 import { duration, typeLabel } from '../lib/labels'
 import { ratingId, useRatings } from '../lib/ratings'
@@ -83,7 +84,7 @@ export function Tonight({ ratings, watchlist, now = new Date() }: { ratings: Rat
         </p>
       )}
       {pick && (
-        <Link className="pick" to={`/titre/${pick.type}/${pick.tmdbId}`}>
+        <Link className="pick" to={titlePath(pick)} state={browseState(shown!)}>
           <Poster path={pick.posterPath} title={pick.title} />
           <span className="pick-text">
             <strong>{pick.title}</strong>
@@ -101,7 +102,7 @@ export function Tonight({ ratings, watchlist, now = new Date() }: { ratings: Rat
           <ul className="results others">
             {others.map((t) => (
               <li key={ratingId(t)}>
-                <Link to={`/titre/${t.type}/${t.tmdbId}`}>
+                <Link to={titlePath(t)} state={browseState(shown!)}>
                   <Poster path={t.posterPath} title={t.title} size="sm" />
                   <span><strong>{t.title}</strong><small>{t.because}</small></span>
                 </Link>
