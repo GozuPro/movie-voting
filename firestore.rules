@@ -1,0 +1,24 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null && request.auth.token.email_verified == true; }
+    function allowed() { return signedIn() && exists(/databases/$(database)/documents/allowlist/$(request.auth.token.email.lower())); }
+    function admin() { return allowed() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
+
+    // Allowlist: doc id = lowercased Google email. A user may only check their own entry.
+    match /allowlist/{email} {
+      allow get: if signedIn() && request.auth.token.email.lower() == email;
+      allow list, write: if admin();
+    }
+
+    // Admins are created by hand in the Firebase console (doc id = uid).
+    match /admins/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+    }
+
+    // Each notebook is strictly private to its owner.
+    match /users/{uid}/{document=**} {
+      allow read, write: if allowed() && request.auth.uid == uid;
+    }
+  }
+}
