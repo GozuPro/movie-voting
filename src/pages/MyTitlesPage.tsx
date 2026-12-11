@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { useSession } from '../auth/session'
 import { Poster } from '../components/Poster'
+import { YearPicker } from '../components/YearPicker'
 import { browseState, titlePath } from '../lib/browse'
 import { filterRatings, type Rating, type RatingSort } from '../lib/filter'
 import { ratingId, useRatings } from '../lib/ratings'
@@ -33,6 +34,7 @@ export function MyTitles({ ratings }: { ratings: Rating[] }) {
           <button key={v} aria-pressed={type === v} onClick={() => setType(v)}>{label}</button>
         ))}
       </div>
+      {years.length > 1 && <YearPicker value={year} onChange={setYear} years={years} />}
       <div className="filters">
         <label>Note<select value={minRating} onChange={(e) => setMinRating(Number(e.target.value))}>
           <option value={0}>Toutes</option>
@@ -41,10 +43,6 @@ export function MyTitles({ ratings }: { ratings: Rating[] }) {
         <label>Genre<select value={genre} onChange={(e) => setGenre(e.target.value)}>
           <option value="">Tous</option>
           {genres.map((g) => <option key={g}>{g}</option>)}
-        </select></label>
-        <label>Année<select value={year} onChange={(e) => setYear(Number(e.target.value))}>
-          <option value={0}>Toutes</option>
-          {years.map((y) => <option key={y} value={y}>{y}</option>)}
         </select></label>
         <label>Tri<select value={sort} onChange={(e) => setSort(e.target.value as RatingSort)}>
           <option value="date">Plus récents</option>

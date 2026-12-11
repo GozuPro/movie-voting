@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { useSession } from '../auth/session'
 import { TitleRow } from '../components/TitleRow'
+import { YearPicker } from '../components/YearPicker'
 import type { Rating } from '../lib/filter'
 import { buildDeck } from '../lib/deck'
 import { ratingId, useRatings } from '../lib/ratings'
@@ -9,21 +10,6 @@ import { MIN_RATINGS, pickSeeds, type Recommendation } from '../lib/recommend'
 import { getTopOfYear, type Title } from '../lib/tmdb'
 import { useForYou } from '../lib/useForYou'
 import { useWatchlist, type WatchItem } from '../lib/watchlist'
-
-const LAST_YEARS = 10
-
-/** Scrollable row of the last ten years; touching the chosen year again shows all years. */
-export function YearPicker({ value, onChange, thisYear = new Date().getFullYear() }: { value: number; onChange: (y: number) => void; thisYear?: number }) {
-  const years = Array.from({ length: LAST_YEARS }, (_, i) => thisYear - i)
-  return (
-    <div className="years" role="group" aria-label="Année">
-      <button type="button" className="chip" aria-pressed={value === 0} onClick={() => onChange(0)}>Toutes</button>
-      {years.map((y) => (
-        <button key={y} type="button" className="chip" aria-pressed={value === y} onClick={() => onChange(value === y ? 0 : y)}>{y}</button>
-      ))}
-    </div>
-  )
-}
 
 export function Discover({ ratings, watchlist }: { ratings: Rating[]; watchlist: WatchItem[] }) {
   const { forYou, trending, error } = useForYou(ratings, watchlist)

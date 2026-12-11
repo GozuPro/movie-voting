@@ -243,11 +243,14 @@ button:disabled { opacity: 0.45; cursor: default; }
 }
 .rafale strong { font-size: 1.0625rem; }
 .rafale small { opacity: 0.92; }
-.swipe-head { display: flex; justify-content: space-between; align-items: baseline; }
-.swipe-head h1 { font-size: 1.75rem; margin-bottom: 0.5rem; }
-.swipe-head a { font-weight: 700; }
+.swipe-title { font-size: 1.75rem; margin-bottom: 0.5rem; }
+.deck-foot { display: grid; gap: 0.75rem; justify-items: center; margin-top: 0.25rem; }
+.deck-end { max-width: 460px; margin: 1rem auto; }
+.deck-end h2 { margin-top: 0; }
 .deck { max-width: 460px; margin: 0 auto; }
-.deck-count { color: var(--muted); margin: 0 0 0.75rem; min-height: 3em; font-size: 0.9375rem; }
+.deck-count { color: var(--muted); margin: 0 0 0.75rem; min-height: 3.25rem; font-size: 0.9375rem; display: grid; align-items: center; }
+.deck-count p { margin: 0; }
+.deck-count .undo { color: var(--bg); }
 .swipe-card {
   position: relative; border-radius: 22px; overflow: hidden; box-shadow: var(--lift); touch-action: pan-y; user-select: none;
   transition: transform 260ms cubic-bezier(0.16, 1, 0.3, 1); cursor: grab; background: var(--surface);
@@ -268,3 +271,11 @@ button:disabled { opacity: 0.45; cursor: default; }
 .deck-actions { display: grid; grid-template-columns: 1fr 1fr; }
 .deck-actions .primary { grid-column: 1 / -1; order: -1; }
 @media (prefers-reduced-motion: reduce) { .swipe-card { transition: none; } }
+
+/* Help and undo */
+.tip { margin: 0.5rem 0 1rem; padding: 0.75rem 1rem; border-radius: 14px; background: color-mix(in srgb, var(--accent) 10%, var(--surface)); font-size: 0.9375rem; }
+.undo { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin: 0.75rem 0 0; padding: 0.25rem 0.25rem 0.25rem 1rem; border-radius: 14px; background: var(--ink); color: var(--bg); font-size: 0.9375rem; width: 100%; }
+.undo button { background: none; border: 0; color: inherit; font-weight: 800; text-decoration: underline; min-height: 44px; }
+button.link { background: none; border: 0; color: var(--accent); font-weight: 700; min-height: 44px; }
+a.button { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; border-radius: 999px; padding: 0.7rem 1.2rem; min-height: 44px; font-weight: 600; border: 1px solid var(--line); background: var(--surface); color: inherit; }
+a.button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }

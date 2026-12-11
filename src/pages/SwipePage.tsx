@@ -6,9 +6,9 @@ import { RatingBar } from '../components/RatingBar'
 import { buildDeck, loadSkipped, saveSkipped } from '../lib/deck'
 import type { Rating } from '../lib/filter'
 import { typeLabel } from '../lib/labels'
-import { ratingId, saveRating, useRatings } from '../lib/ratings'
+import { deleteRating, ratingId, saveRating, useRatings } from '../lib/ratings'
 import { getPopular, getTitleDetails, posterUrl, type Title } from '../lib/tmdb'
-import { addToWatchlist, useWatchlist, type WatchItem } from '../lib/watchlist'
+import { addToWatchlist, removeFromWatchlist, useWatchlist, type WatchItem } from '../lib/watchlist'
 
 const MAX_PAGES = 25
 const THROW = 100 // px of horizontal drag that sends the card away
@@ -22,6 +22,9 @@ export function SwipeDeck({ uid, ratings, watchlist }: { uid: string; ratings: R
   const [skipped, setSkipped] = useState(() => loadSkipped(uid))
   const [done, setDone] = useState<string[]>([])
   const [rated, setRated] = useState(0)
+  const [added, setAdded] = useState(0)
+  const [last, setLast] = useState<{ kind: 'skip' | 'watch' | 'rate'; card: Title; note?: number } | null>(null)
+  const [ended, setEnded] = useState(false)
   const [note, setNote] = useState<number | null>(null)
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -52,16 +55,34 @@ export function SwipeDeck({ uid, ratings, watchlist }: { uid: string; ratings: R
     setBusy(true)
     job.then(() => next(id), () => { setFailed(true); setDx(0) }).finally(() => setBusy(false))
   }
-  const notSeen = () => {
-    if (!card) return
-    const ids = new Set(skipped).add(ratingId(card))
+  const setSkip = (id: string, on: boolean) => {
+    const ids = new Set(skipped)
+    if (on) ids.add(id)
+    else ids.delete(id)
     setSkipped(ids)
     saveSkipped(uid, ids)
+  }
+  const notSeen = () => {
+    if (!card) return
+    setSkip(ratingId(card), true)
+    setLast({ kind: 'skip', card })
     next(ratingId(card))
   }
-  const toWatch = () => card && run(addToWatchlist(uid, card), ratingId(card))
+  const toWatch = () => card && run(addToWatchlist(uid, card).then(() => { setAdded((n) => n + 1); setLast({ kind: 'watch', card }) }), ratingId(card))
   const rate = () =>
-    card && note && run(getTitleDetails(card.type, card.tmdbId).then((d) => saveRating(uid, d, note)).then(() => setRated((n) => n + 1)), ratingId(card))
+    card && note && run(getTitleDetails(card.type, card.tmdbId).then((d) => saveRating(uid, d, note)).then(() => { setRated((n) => n + 1); setLast({ kind: 'rate', card, note }) }), ratingId(card))
+  // Put the last card back on top of the deck
+  const undo = () => {
+    if (!last) return
+    const id = ratingId(last.card)
+    const job =
+      last.kind === 'skip' ? Promise.resolve(setSkip(id, false))
+      : last.kind === 'watch' ? removeFromWatchlist(uid, id).then(() => setAdded((n) => n - 1))
+      : deleteRating(uid, id).then(() => setRated((n) => n - 1))
+    setBusy(true)
+    job.then(() => { setDone((d) => d.filter((x) => x !== id)); setLast(null); setNote(last.note ?? null) }, () => setFailed(true)).finally(() => setBusy(false))
+  }
+  const lastText = last && (last.kind === 'skip' ? `« ${last.card.title} » : pas vu.` : last.kind === 'watch' ? `« ${last.card.title} » ajouté à À voir.` : `« ${last.card.title} » noté ${last.note}/10.`)
 
   const onDown = (e: PointerEvent) => {
     if (busy) return
@@ -77,12 +98,29 @@ export function SwipeDeck({ uid, ratings, watchlist }: { uid: string; ratings: R
     else setDx(0)
   }
 
+  if (ended)
+    return (
+      <div className="panel deck-end">
+        <h2>Session terminée</h2>
+        <p>{rated} note{rated > 1 ? 's' : ''} ajoutée{rated > 1 ? 's' : ''}, {added} titre{added > 1 ? 's' : ''} mis dans À voir.</p>
+        <div className="actions">
+          <Link className="button primary" to="/">Retour à Noter</Link>
+          <button type="button" onClick={() => setEnded(false)}>Continuer</button>
+        </div>
+      </div>
+    )
   if (error && !card) return <p className="note error">Les titres n'ont pas pu être chargés. Vérifie ta connexion et réessaie.</p>
   if (!card) return loading ? <p className="note" aria-busy="true">Je prépare les cartes…</p> : <p className="note">Plus de titres à proposer pour l'instant. Reviens plus tard !</p>
 
   return (
     <div className="deck">
-      <p className="deck-count" role="status">{rated > 0 ? `${rated} note${rated > 1 ? 's' : ''} ajoutée${rated > 1 ? 's' : ''} pendant cette session` : 'Glisse à gauche si tu ne l’as pas vu, à droite pour l’ajouter à À voir.'}</p>
+      <div className="deck-count" role="status">
+        {last ? (
+          <p className="undo">{lastText}<button type="button" onClick={undo} disabled={busy}>Annuler</button></p>
+        ) : (
+          <p>Glisse à gauche si tu ne l’as pas vu, à droite pour l’ajouter à À voir.</p>
+        )}
+      </div>
       <div
         className="swipe-card"
         style={{ transform: `translateX(${dx}px) rotate(${dx / 24}deg)`, transition: drag.current === null ? undefined : 'none' }}
@@ -114,6 +152,9 @@ export function SwipeDeck({ uid, ratings, watchlist }: { uid: string; ratings: R
         </div>
         {failed && <p className="note error" role="alert">Ce n'est pas enregistré. Vérifie ta connexion et réessaie.</p>}
       </div>
+      <div className="deck-foot">
+        <button type="button" className="link" onClick={() => setEnded(true)}>Terminer ({rated} note{rated > 1 ? 's' : ''})</button>
+      </div>
     </div>
   )
 }
@@ -124,10 +165,7 @@ export function SwipePage() {
   const watchlist = useWatchlist(uid)
   return (
     <section className="swipe">
-      <div className="swipe-head">
-        <h1>Noter en rafale</h1>
-        <Link to="/">Terminer</Link>
-      </div>
+      <h1 className="swipe-title">Noter en rafale</h1>
       {ratings === null || watchlist === null ? <p className="note" aria-busy="true">Chargement…</p> : <SwipeDeck uid={uid} ratings={ratings} watchlist={watchlist} />}
     </section>
   )

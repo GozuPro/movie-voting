@@ -19,3 +19,11 @@ test('films / séries switch filters the grid', () => {
   expect(screen.getByText('1 titre')).toBeInTheDocument()
   expect(screen.getByRole('link', { name: 'Dark, noté 9 sur 10' })).toBeInTheDocument()
 })
+test('year chips filter my titles', () => {
+  const a = { ...r('Inception', 'movie', 8), year: 2010 }
+  render(<MemoryRouter><MyTitles ratings={[a, r('Dark', 'tv', 9)]} /></MemoryRouter>)
+  fireEvent.click(screen.getByRole('button', { name: '2010' }))
+  expect(screen.getByText('1 titre')).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: '2010' }))
+  expect(screen.getByText('2 titres')).toBeInTheDocument()
+})
