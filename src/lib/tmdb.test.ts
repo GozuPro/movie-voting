@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest'
-import { getTitleDetails, posterUrl, searchTitles } from './tmdb'
+import { getRecommendations, getTitleDetails, posterUrl, searchTitles } from './tmdb'
 
 const mockFetch = (body: unknown, ok = true) =>
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok, status: ok ? 200 : 500, json: async () => body }))
@@ -45,4 +45,9 @@ test('non-2xx throws', async () => {
 test('posterUrl', () => {
   expect(posterUrl(null)).toBeNull()
   expect(posterUrl('/a.jpg')).toBe('https://image.tmdb.org/t/p/w342/a.jpg')
+})
+
+test('recommendations without media_type take the seed type', async () => {
+  mockFetch({ results: [{ id: 2, name: 'Dark', first_air_date: '2017-12-01', poster_path: null, genre_ids: [18] }] })
+  expect(await getRecommendations('tv', 1)).toEqual([{ type: 'tv', tmdbId: 2, title: 'Dark', year: 2017, posterPath: null, genreIds: [18] }])
 })

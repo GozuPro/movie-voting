@@ -1,0 +1,52 @@
+import type { Rating } from './filter'
+import { ratingId } from './ratings'
+import type { Title } from './tmdb'
+
+export interface Recommendation extends Title {
+  score: number
+  because: string // title of the liked title that led here
+}
+
+export const MIN_RATINGS = 5
+const MAX_SEEDS = 8 // one TMDB call per seed
+
+/** Liked titles (8+) that seed recommendations, best rated then most recent first. */
+export const pickSeeds = (ratings: Rating[]) =>
+  ratings.filter((r) => r.rating >= 8).sort((a, b) => b.rating - a.rating || b.ratedAt - a.ratedAt).slice(0, MAX_SEEDS)
+
+function dislikedGenres(ratings: Rating[]): Set<number> {
+  const sums = new Map<number, { total: number; n: number }>()
+  for (const r of ratings)
+    for (const g of r.genreIds) {
+      const s = sums.get(g) ?? { total: 0, n: 0 }
+      sums.set(g, { total: s.total + r.rating, n: s.n + 1 })
+    }
+  return new Set([...sums].filter(([, s]) => s.total / s.n <= 4).map(([g]) => g))
+}
+
+/**
+ * Ranks titles recommended by TMDB for each seed. A seed weighs more the higher it is rated (8 → 1, 10 → 3),
+ * titles recommended by several seeds add up, titles in genres rated 4 or less on average drop to a quarter.
+ * `recs` maps a seed's ratingId to TMDB's recommendations for it; `exclude` holds ratingIds to leave out.
+ */
+export function recommend(ratings: Rating[], recs: Map<string, Title[]>, exclude: Set<string>): Recommendation[] {
+  const skip = new Set([...exclude, ...ratings.map(ratingId)])
+  const disliked = dislikedGenres(ratings)
+  const out = new Map<string, Recommendation & { best: number }>()
+  for (const seed of pickSeeds(ratings)) {
+    const weight = seed.rating - 7
+    for (const t of recs.get(ratingId(seed)) ?? []) {
+      const id = ratingId(t)
+      if (skip.has(id)) continue
+      const prev = out.get(id)
+      if (!prev) out.set(id, { ...t, score: weight, because: seed.title, best: weight })
+      else {
+        prev.score += weight
+        if (weight > prev.best) Object.assign(prev, { because: seed.title, best: weight })
+      }
+    }
+  }
+  return [...out.values()]
+    .map(({ best: _, ...r }) => ({ ...r, score: r.genreIds.some((g) => disliked.has(g)) ? r.score / 4 : r.score }))
+    .sort((a, b) => b.score - a.score)
+}

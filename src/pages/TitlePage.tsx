@@ -5,12 +5,14 @@ import { Poster } from '../components/Poster'
 import { RatingBar } from '../components/RatingBar'
 import { typeLabel } from '../lib/labels'
 import { deleteRating, ratingId, saveRating, useRatings } from '../lib/ratings'
+import { addToWatchlist, removeFromWatchlist, useWatchlist } from '../lib/watchlist'
 import { getTitleDetails, posterUrl, type MediaType, type TitleDetails } from '../lib/tmdb'
 
 export function TitlePage() {
   const { type, id } = useParams() as { type: MediaType; id: string }
   const uid = useSession().user!.uid
   const ratings = useRatings(uid)
+  const watchlist = useWatchlist(uid)
   const navigate = useNavigate()
   const [t, setT] = useState<TitleDetails | null>(null)
   const [error, setError] = useState(false)
@@ -19,6 +21,7 @@ export function TitlePage() {
 
   const key = ratingId({ type, tmdbId: Number(id) })
   const existing = ratings?.find((r) => ratingId(r) === key)
+  const toWatch = watchlist?.some((w) => ratingId(w) === key) ?? false
 
   useEffect(() => {
     getTitleDetails(type, Number(id)).then(setT, () => setError(true))
@@ -28,7 +31,11 @@ export function TitlePage() {
   if (error) return <p className="note error">Impossible de charger ce titre. Vérifie ta connexion et réessaie.</p>
   if (!t) return <p className="note" aria-busy="true">Chargement…</p>
 
-  const save = () => saveRating(uid, t, note!).then(() => setStatus('saved'), () => setStatus('failed'))
+  const save = () =>
+    saveRating(uid, t, note!)
+      .then(() => (toWatch ? removeFromWatchlist(uid, key) : undefined)) // seen now, so no longer "to watch"
+      .then(() => setStatus('saved'), () => setStatus('failed'))
+  const toggleWatch = () => (toWatch ? removeFromWatchlist(uid, key) : addToWatchlist(uid, t)).catch(() => setStatus('failed'))
   const remove = () => deleteRating(uid, key).then(() => navigate('/mes-titres'), () => setStatus('failed'))
   const facts = [
     typeLabel(t.type),
@@ -58,9 +65,10 @@ export function TitlePage() {
             {existing ? 'Modifier la note' : 'Enregistrer la note'}
           </button>
           {existing && <button onClick={remove}>Retirer la note</button>}
+          {!existing && <button aria-pressed={toWatch} onClick={toggleWatch}>{toWatch ? 'Retirer de À voir' : 'Ajouter à À voir'}</button>}
         </div>
         {status === 'saved' && <p className="note ok" role="status">Note enregistrée.</p>}
-        {status === 'failed' && <p className="note error" role="alert">La note n'a pas été enregistrée. Vérifie ta connexion et réessaie.</p>}
+        {status === 'failed' && <p className="note error" role="alert">La modification n'a pas été enregistrée. Vérifie ta connexion et réessaie.</p>}
       </div>
       {t.overview && <p className="overview">{t.overview}</p>}
     </article>

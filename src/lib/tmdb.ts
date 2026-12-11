@@ -41,10 +41,19 @@ function toTitle(r: any, type: MediaType): Title {
 }
 
 export async function searchTitles(q: string): Promise<Title[]> {
-  const data = await get('/search/multi', { query: q, include_adult: 'false' })
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  return data.results.filter((r: any) => r.media_type === 'movie' || r.media_type === 'tv').map((r: any) => toTitle(r, r.media_type))
+  return onlyTitles((await get('/search/multi', { query: q, include_adult: 'false' })).results)
 }
+
+const onlyTitles = (results: any[], fallback?: MediaType): Title[] => // eslint-disable-line @typescript-eslint/no-explicit-any
+  results
+    .map((r) => ({ r, type: (r.media_type ?? fallback) as MediaType }))
+    .filter(({ type }) => type === 'movie' || type === 'tv')
+    .map(({ r, type }) => toTitle(r, type))
+
+export const getTrending = async (): Promise<Title[]> => onlyTitles((await get('/trending/all/week')).results)
+
+export const getRecommendations = async (type: MediaType, id: number): Promise<Title[]> =>
+  onlyTitles((await get(`/${type}/${id}/recommendations`)).results, type)
 
 export async function getTitleDetails(type: MediaType, id: number): Promise<TitleDetails> {
   const r = await get(`/${type}/${id}`, type === 'movie' ? { append_to_response: 'credits' } : {})
