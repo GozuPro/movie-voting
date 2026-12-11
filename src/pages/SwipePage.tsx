@@ -104,7 +104,7 @@ export function SwipeDeck({ uid, ratings, watchlist }: { uid: string; ratings: R
         <h2>Session terminée</h2>
         <p>{rated} note{rated > 1 ? 's' : ''} ajoutée{rated > 1 ? 's' : ''}, {added} titre{added > 1 ? 's' : ''} mis dans À voir.</p>
         <div className="actions">
-          <Link className="button primary" to="/">Retour à Noter</Link>
+          <Link className="button primary" to="/noter">Retour à Noter</Link>
           <button type="button" onClick={() => setEnded(false)}>Continuer</button>
         </div>
       </div>

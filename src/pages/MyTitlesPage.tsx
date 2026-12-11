@@ -22,7 +22,7 @@ export function MyTitles({ ratings }: { ratings: Rating[] }) {
   if (ratings.length === 0)
     return (
       <p className="note">
-        Aucun titre noté pour l'instant. <Link to="/">Note ton premier film ou ta première série</Link>.
+        Aucun titre noté pour l'instant. <Link to="/noter">Note ton premier film ou ta première série</Link>.
       </p>
     )
 

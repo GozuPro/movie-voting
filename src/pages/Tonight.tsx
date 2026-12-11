@@ -132,3 +132,12 @@ export function TonightSection() {
   if (ratings === null || watchlist === null) return <p className="note" aria-busy="true">Chargement…</p>
   return <Tonight ratings={ratings} watchlist={watchlist} />
 }
+
+export function TonightPage() {
+  return (
+    <section>
+      <h1 className="brand"><img src={`${import.meta.env.BASE_URL}icon.svg`} alt="" width="36" height="36" />Movie Voting<span className="sr-only">, ce soir</span></h1>
+      <TonightSection />
+    </section>
+  )
+}

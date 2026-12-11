@@ -4,7 +4,6 @@ import { Poster } from '../components/Poster'
 import { browseState, titlePath } from '../lib/browse'
 import { typeLabel } from '../lib/labels'
 import { searchTitles, type Title } from '../lib/tmdb'
-import { TonightSection } from './Tonight'
 
 export function RatePage() {
   const [q, setQ] = useState('')
@@ -25,7 +24,7 @@ export function RatePage() {
 
   return (
     <section>
-      <h1 className="brand"><img src={`${import.meta.env.BASE_URL}icon.svg`} alt="" width="36" height="36" />Movie Voting<span className="sr-only">, noter</span></h1>
+      <h1>Noter</h1>
       <input
         className="search"
         type="search"
@@ -37,13 +36,10 @@ export function RatePage() {
       {error && <p className="note error">La recherche n'a pas abouti. Vérifie ta connexion et réessaie.</p>}
       {results?.length === 0 && <p className="note">Aucun titre trouvé pour « {q.trim()} ». Essaie un autre mot du titre.</p>}
       {q.trim().length < 2 && (
-        <>
-          <Link className="rafale" to="/rafale">
-            <strong>Noter en rafale</strong>
-            <small>Des titres connus défilent : note ceux que tu as vus, passe les autres.</small>
-          </Link>
-          <TonightSection />
-        </>
+        <Link className="rafale" to="/rafale">
+          <strong>Noter en rafale</strong>
+          <small>Des titres connus défilent : note ceux que tu as vus, passe les autres.</small>
+        </Link>
       )}
       <ul className="results">
         {results?.map((t) => (
