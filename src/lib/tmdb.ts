@@ -52,6 +52,10 @@ const onlyTitles = (results: any[], fallback?: MediaType): Title[] => // eslint-
 
 export const getTrending = async (): Promise<Title[]> => onlyTitles((await get('/trending/all/week')).results)
 
+/** Most-voted titles of all time, page by page: the ones people are likely to have seen. */
+export const getPopular = async (type: MediaType, page: number): Promise<Title[]> =>
+  onlyTitles((await get(`/${type}/top_rated`, { page: String(page) })).results, type)
+
 export const getRecommendations = async (type: MediaType, id: number): Promise<Title[]> =>
   onlyTitles((await get(`/${type}/${id}/recommendations`)).results, type)
 

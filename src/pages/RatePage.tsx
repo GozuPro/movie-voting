@@ -36,7 +36,15 @@ export function RatePage() {
       />
       {error && <p className="note error">La recherche n'a pas abouti. Vérifie ta connexion et réessaie.</p>}
       {results?.length === 0 && <p className="note">Aucun titre trouvé pour « {q.trim()} ». Essaie un autre mot du titre.</p>}
-      {q.trim().length < 2 && <TonightSection />}
+      {q.trim().length < 2 && (
+        <>
+          <Link className="rafale" to="/rafale">
+            <strong>Noter en rafale</strong>
+            <small>Des titres connus défilent : note ceux que tu as vus, passe les autres.</small>
+          </Link>
+          <TonightSection />
+        </>
+      )}
       <ul className="results">
         {results?.map((t) => (
           <li key={`${t.type}-${t.tmdbId}`}>
