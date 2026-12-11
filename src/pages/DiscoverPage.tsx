@@ -60,7 +60,7 @@ export function Discover({ ratings, watchlist }: { ratings: Rating[]; watchlist:
         forYouShown.length > 0 && <TitleRow titles={forYouShown} caption={(t) => `Parce que tu as aimé ${(t as Recommendation).because}`} />
       ) : missing > 0 ? (
         <p className="note">
-          Note encore {missing} titre{missing > 1 ? 's' : ''} pour recevoir des recommandations. <Link to="/">Noter un titre</Link>
+          Note encore {missing} titre{missing > 1 ? 's' : ''} pour recevoir des recommandations. <Link to="/noter">Noter un titre</Link>
         </p>
       ) : liked === 0 ? (
         <p className="note">Les recommandations partent des titres que tu notes 8 ou plus. Note un titre que tu as adoré.</p>

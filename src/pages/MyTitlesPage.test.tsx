@@ -10,7 +10,7 @@ const r = (title: string, type: 'movie' | 'tv', rating: number): Rating => ({ ty
 test('empty notebook invites to rate', () => {
   render(<MemoryRouter><MyTitles ratings={[]} /></MemoryRouter>)
   expect(screen.getByText(/Aucun titre noté pour l'instant/)).toBeInTheDocument()
-  expect(screen.getByRole('link')).toHaveAttribute('href', '/')
+  expect(screen.getByRole('link')).toHaveAttribute('href', '/noter')
 })
 test('films / séries switch filters the grid', () => {
   render(<MemoryRouter><MyTitles ratings={[r('Inception', 'movie', 8), r('Dark', 'tv', 9)]} /></MemoryRouter>)
