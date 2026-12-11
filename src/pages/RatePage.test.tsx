@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router'
 import { expect, test, vi } from 'vitest'
 import * as tmdb from '../lib/tmdb'
 import { RatePage } from './RatePage'
+vi.mock('./Tonight', () => ({ TonightSection: () => null }))
 
 const setup = () => render(<MemoryRouter><RatePage /></MemoryRouter>)
 

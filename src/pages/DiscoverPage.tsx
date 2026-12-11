@@ -1,35 +1,16 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { Link } from 'react-router'
 import { useSession } from '../auth/session'
 import { TitleRow } from '../components/TitleRow'
 import type { Rating } from '../lib/filter'
 import { ratingId, useRatings } from '../lib/ratings'
-import { MIN_RATINGS, pickSeeds, recommend, type Recommendation } from '../lib/recommend'
-import { getRecommendations, getTrending, type Title } from '../lib/tmdb'
+import { MIN_RATINGS, pickSeeds, type Recommendation } from '../lib/recommend'
+import { useForYou } from '../lib/useForYou'
 import { useWatchlist, type WatchItem } from '../lib/watchlist'
 
 export function Discover({ ratings, watchlist }: { ratings: Rating[]; watchlist: WatchItem[] }) {
-  const [recs, setRecs] = useState<Map<string, Title[]>>(new Map())
-  const [trending, setTrending] = useState<Title[] | null>(null)
-  const [error, setError] = useState(false)
-  const seedKeys = pickSeeds(ratings).map(ratingId).join(',')
-
-  useEffect(() => {
-    getTrending().then(setTrending, () => setError(true))
-  }, [])
-  useEffect(() => {
-    if (ratings.length < MIN_RATINGS) return
-    let live = true
-    Promise.all(pickSeeds(ratings).map((s) => getRecommendations(s.type, s.tmdbId).then((r) => [ratingId(s), r] as const)))
-      .then((pairs) => live && setRecs(new Map(pairs)), () => live && setError(true))
-    return () => { live = false }
-  }, [seedKeys]) // eslint-disable-line react-hooks/exhaustive-deps
-
+  const { forYou, trending, error } = useForYou(ratings, watchlist)
   const seen = useMemo(() => new Set([...ratings, ...watchlist].map(ratingId)), [ratings, watchlist])
-  const forYou: Recommendation[] = useMemo(
-    () => recommend(ratings, recs, new Set(watchlist.map(ratingId))).slice(0, 20),
-    [ratings, recs, watchlist],
-  )
   const missing = MIN_RATINGS - ratings.length
   const liked = pickSeeds(ratings).length
 

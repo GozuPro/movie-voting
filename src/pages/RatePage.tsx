@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { Poster } from '../components/Poster'
 import { typeLabel } from '../lib/labels'
 import { searchTitles, type Title } from '../lib/tmdb'
+import { TonightSection } from './Tonight'
 
 export function RatePage() {
   const [q, setQ] = useState('')
@@ -23,19 +24,18 @@ export function RatePage() {
 
   return (
     <section>
-      <h1>Noter</h1>
+      <h1 className="sr-only">Noter</h1>
       <input
         className="search"
         type="search"
-        placeholder="Un film ou une série…"
+        placeholder="Cherche un film, une série…"
         aria-label="Chercher un film ou une série"
-        autoFocus
         value={q}
         onChange={(e) => setQ(e.target.value)}
       />
       {error && <p className="note error">La recherche n'a pas abouti. Vérifie ta connexion et réessaie.</p>}
       {results?.length === 0 && <p className="note">Aucun titre trouvé pour « {q.trim()} ». Essaie un autre mot du titre.</p>}
-      {results === null && !error && <p className="note">Tape au moins deux lettres du titre, puis choisis-le pour lui donner une note.</p>}
+      {q.trim().length < 2 && <TonightSection />}
       <ul className="results">
         {results?.map((t) => (
           <li key={`${t.type}-${t.tmdbId}`}>
