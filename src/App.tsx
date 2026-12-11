@@ -6,6 +6,7 @@ import { AccountPage } from './pages/AccountPage'
 import { DiscoverPage } from './pages/DiscoverPage'
 import { MyTitlesPage } from './pages/MyTitlesPage'
 import { RatePage } from './pages/RatePage'
+import { SwipePage } from './pages/SwipePage'
 import { TitlePage } from './pages/TitlePage'
 
 /** A fresh sheet per title, so stepping to the next title resets the note being edited. */
@@ -31,6 +32,7 @@ export function Shell() {
           <Route path="/decouvrir" element={<DiscoverPage />} />
           <Route path="/titre/:type/:id" element={<TitleRoute />} />
           <Route path="/compte" element={<AccountPage />} />
+          <Route path="/rafale" element={<SwipePage />} />
           <Route path="*" element={<RatePage />} />
         </Routes>
       </main>
