@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { useSession } from '../auth/session'
 import { Poster } from '../components/Poster'
@@ -7,6 +7,19 @@ import { browseState, titlePath } from '../lib/browse'
 import { filterRatings, type Rating, type RatingSort } from '../lib/filter'
 import { ratingId, useRatings } from '../lib/ratings'
 import type { MediaType } from '../lib/tmdb'
+
+const PAGE = 30
+
+/** « Afficher plus » that presses itself when it scrolls into view. */
+function MoreButton({ onMore }: { onMore: () => void }) {
+  const watch = (el: HTMLButtonElement | null) => {
+    if (!el || typeof IntersectionObserver === 'undefined') return
+    const io = new IntersectionObserver((entries) => entries.some((e) => e.isIntersecting) && onMore(), { rootMargin: '600px' })
+    io.observe(el)
+    return () => io.disconnect()
+  }
+  return <button type="button" className="more" ref={watch} onClick={onMore}>Afficher plus</button>
+}
 
 export function MyTitles({ ratings }: { ratings: Rating[] }) {
   const [query, setQuery] = useState('')
@@ -18,6 +31,8 @@ export function MyTitles({ ratings }: { ratings: Rating[] }) {
   const genres = useMemo(() => [...new Set(ratings.flatMap((r) => r.genres))].sort((a, b) => a.localeCompare(b, 'fr')), [ratings])
   const years = useMemo(() => [...new Set(ratings.map((r) => r.year).filter((y): y is number => !!y))].sort((a, b) => b - a), [ratings])
   const shown = filterRatings(ratings, { query, type: type || undefined, minRating, genre, year }, sort)
+  const [limit, setLimit] = useState(PAGE)
+  useEffect(() => setLimit(PAGE), [query, type, minRating, genre, year, sort])
 
   if (ratings.length === 0)
     return (
@@ -53,7 +68,7 @@ export function MyTitles({ ratings }: { ratings: Rating[] }) {
       <p className="count">{shown.length} titre{shown.length > 1 ? 's' : ''}</p>
       {shown.length === 0 && <p className="note">Aucun titre ne correspond. Élargis les filtres.</p>}
       <ul className="grid">
-        {shown.map((r) => (
+        {shown.slice(0, limit).map((r) => (
           <li key={ratingId(r)}>
             <Link to={titlePath(r)} state={browseState(shown)} aria-label={`${r.title}, noté ${r.rating} sur 10`}>
               <Poster path={r.posterPath} title={r.title} />
@@ -63,6 +78,7 @@ export function MyTitles({ ratings }: { ratings: Rating[] }) {
           </li>
         ))}
       </ul>
+      {shown.length > limit && <MoreButton onMore={() => setLimit((n) => n + PAGE)} />}
     </>
   )
 }

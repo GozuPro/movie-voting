@@ -27,3 +27,11 @@ test('year chips filter my titles', () => {
   fireEvent.click(screen.getByRole('button', { name: '2010' }))
   expect(screen.getByText('2 titres')).toBeInTheDocument()
 })
+test('long lists load 30 titles at a time', () => {
+  const many = Array.from({ length: 45 }, (_, i) => ({ ...r(`Film ${i}`, 'movie', 7), tmdbId: i }))
+  render(<MemoryRouter><MyTitles ratings={many} /></MemoryRouter>)
+  expect(screen.getAllByRole('link')).toHaveLength(30)
+  fireEvent.click(screen.getByRole('button', { name: 'Afficher plus' }))
+  expect(screen.getAllByRole('link')).toHaveLength(45)
+  expect(screen.queryByRole('button', { name: 'Afficher plus' })).toBeNull()
+})
