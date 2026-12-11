@@ -58,6 +58,15 @@ h1 { font-size: 2.25rem; line-height: 1.1; letter-spacing: -0.03em; font-weight:
 h2 { font-size: 1.125rem; letter-spacing: -0.01em; margin: 0 0 0.75rem; font-weight: 700; }
 a { color: var(--accent); text-underline-offset: 0.2em; }
 button, select, input { font: inherit; color: inherit; }
+a, button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+html { scroll-padding-bottom: calc(5.5rem + env(safe-area-inset-bottom)); }
+@media (min-width: 900px) { html { scroll-padding: 4.5rem 0 0; } }
+/* Pressed feedback without moving layout */
+button:not(:disabled):active, .chip:active, .pick:active, .results a:active, .row a:active, .grid a:active { transform: scale(0.97); }
+button, .chip, .pick, .results a, .row a, .grid a { transition: transform 120ms ease-out; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; } }
+.skip { position: absolute; left: 1rem; top: -4rem; z-index: 20; padding: 0.6rem 1rem; border-radius: 999px; background: var(--ink); color: var(--bg); font-weight: 700; }
+.skip:focus { top: 1rem; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 button {
@@ -173,7 +182,7 @@ button:disabled { opacity: 0.45; cursor: default; }
 .chip {
   border: 0; min-height: 44px; padding: 0.55rem 1.05rem; border-radius: 999px; font-weight: 600;
   background: color-mix(in srgb, var(--surface) 78%, transparent);
-  transition: background-color 150ms, color 150ms;
+  transition: background-color 150ms, color 150ms, transform 120ms ease-out;
 }
 .chip[aria-pressed='true'] { background: var(--ink); color: var(--bg); }
 .pick {
@@ -185,6 +194,10 @@ button:disabled { opacity: 0.45; cursor: default; }
 .pick-text strong { font-size: 1.375rem; line-height: 1.15; letter-spacing: -0.02em; font-weight: 800; text-wrap: balance; margin-bottom: 0.15rem; }
 .pick-text small { color: var(--muted); font-size: 0.9375rem; }
 .why { margin-top: auto; padding-top: 0.5rem; color: var(--accent); font-weight: 650; font-size: 0.9375rem; }
+.pick.skeleton { min-height: 186px; }
+.pick.skeleton span { border-radius: 14px; background: var(--surface-soft); }
+.pick.skeleton span:first-child { width: 108px; flex: none; }
+.pick.skeleton span:last-child { flex: 1; height: 1.75rem; }
 .others-title { font-size: 1rem; margin: 1.5rem 0 0; color: var(--muted); font-weight: 650; }
 .others { margin-top: 0.25rem; }
 .others small { color: var(--accent); }

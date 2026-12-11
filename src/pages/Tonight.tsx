@@ -70,7 +70,11 @@ export function Tonight({ ratings, watchlist, now = new Date() }: { ratings: Rat
       </div>
 
       {error && <p className="note error">Les idées n'ont pas pu être chargées. Vérifie ta connexion et réessaie.</p>}
-      {shown === null && !error && <p className="note" aria-busy="true">Je cherche des idées…</p>}
+      {shown === null && !error && (
+        <div className="pick skeleton" aria-busy="true">
+          <span /><span /><p className="sr-only">Je cherche des idées…</p>
+        </div>
+      )}
       {shown?.length === 0 && (
         <p className="note">
           {w.myList && watchlist.length === 0

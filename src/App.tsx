@@ -11,13 +11,14 @@ import { TitlePage } from './pages/TitlePage'
 export function Shell() {
   return (
     <>
+      <a className="skip" href="#contenu" onClick={(e) => { e.preventDefault(); document.getElementById('contenu')?.focus() }}>Aller au contenu</a>
       <nav className="tabs" aria-label="Navigation">
         <NavLink to="/" end>Noter</NavLink>
         <NavLink to="/mes-titres">Mes titres</NavLink>
         <NavLink to="/decouvrir">Découvrir</NavLink>
         <NavLink to="/compte">Compte</NavLink>
       </nav>
-      <main className="page">
+      <main className="page" id="contenu" tabIndex={-1}>
         <Routes>
           <Route path="/" element={<RatePage />} />
           <Route path="/mes-titres" element={<MyTitlesPage />} />
