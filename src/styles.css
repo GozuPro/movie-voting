@@ -152,7 +152,7 @@ button:disabled { opacity: 0.45; cursor: default; }
 .rating-head h2 { margin: 0; }
 .rating-digit { font-size: 2.5rem; line-height: 1; font-weight: 800; letter-spacing: -0.03em; color: var(--accent); font-variant-numeric: tabular-nums; }
 .rating-digit span { font-size: 1rem; color: var(--muted); font-weight: 500; letter-spacing: 0; margin-left: 2px; }
-.rating-track { position: relative; display: flex; margin: 0.75rem -0.25rem 0; --fill: 0; }
+.rating-track { position: relative; display: flex; margin: 0.75rem -0.25rem 0; --fill: 0; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 .rating-track::before, .rating-track::after {
   content: ''; position: absolute; top: 20px; height: 6px; border-radius: 3px; left: 5%; pointer-events: none;
 }
@@ -213,3 +213,16 @@ button:disabled { opacity: 0.45; cursor: default; }
 .row li { scroll-snap-align: start; }
 .row a { display: block; color: inherit; text-decoration: none; }
 .row-caption { display: block; color: var(--muted); font-size: 0.75rem; line-height: 1.3; margin-top: 0.15rem; }
+
+/* Title sheet: step through the list, poster full screen */
+.stepper { display: flex; justify-content: space-between; margin: -0.5rem 0 1rem; }
+.stepper button { display: inline-flex; align-items: center; gap: 0.25rem; border: 0; background: color-mix(in srgb, var(--surface) 78%, transparent); padding: 0.5rem 0.9rem; }
+.poster-zoom { padding: 0; border: 0; border-radius: 10px; background: none; min-height: 0; flex: none; cursor: zoom-in; }
+.lightbox { border: 0; padding: 0; background: none; max-width: 100vw; max-height: 100dvh; width: 100vw; height: 100dvh; margin: 0; display: none; }
+.lightbox[open] { display: grid; place-items: center; }
+.lightbox::backdrop { background: rgb(10 8 18 / 0.92); }
+.lightbox img { max-width: min(94vw, 780px); max-height: 86dvh; border-radius: 14px; object-fit: contain; }
+.lightbox-close { position: fixed; top: calc(1rem + env(safe-area-inset-top)); right: 1rem; background: rgb(255 255 255 / 0.16); color: #fff; border: 0; }
+
+.brand { display: flex; align-items: center; gap: 0.6rem; font-size: 1.375rem; letter-spacing: -0.02em; margin: 0 0 1rem; }
+.brand img { border-radius: 9px; }

@@ -18,3 +18,13 @@ test('arrow keys move within 1..10', () => {
   expect(onChange).toHaveBeenLastCalledWith(9)
   expect(screen.getByRole('radio', { name: 'Note 9 sur 10' })).toHaveFocus()
 })
+test('dragging along the track sets the note under the finger', () => {
+  const onChange = vi.fn()
+  render(<RatingBar label="Ta note" value={null} onChange={onChange} />)
+  const track = screen.getByRole('radiogroup')
+  track.getBoundingClientRect = () => ({ left: 0, width: 300 }) as DOMRect
+  fireEvent.pointerDown(track, { clientX: 15, pointerId: 1 })
+  expect(onChange).toHaveBeenLastCalledWith(1)
+  fireEvent.pointerMove(track, { clientX: 220, pointerId: 1 })
+  expect(onChange).toHaveBeenLastCalledWith(8)
+})

@@ -1,4 +1,4 @@
-import { HashRouter, NavLink, Route, Routes } from 'react-router'
+import { HashRouter, NavLink, Route, Routes, useParams } from 'react-router'
 import { AuthGate } from './auth/AuthGate'
 import { SessionContext, useFirebaseSession } from './auth/session'
 import { isConfigured } from './lib/firebase'
@@ -7,6 +7,12 @@ import { DiscoverPage } from './pages/DiscoverPage'
 import { MyTitlesPage } from './pages/MyTitlesPage'
 import { RatePage } from './pages/RatePage'
 import { TitlePage } from './pages/TitlePage'
+
+/** A fresh sheet per title, so stepping to the next title resets the note being edited. */
+function TitleRoute() {
+  const { type, id } = useParams()
+  return <TitlePage key={`${type}-${id}`} />
+}
 
 export function Shell() {
   return (
@@ -23,7 +29,7 @@ export function Shell() {
           <Route path="/" element={<RatePage />} />
           <Route path="/mes-titres" element={<MyTitlesPage />} />
           <Route path="/decouvrir" element={<DiscoverPage />} />
-          <Route path="/titre/:type/:id" element={<TitlePage />} />
+          <Route path="/titre/:type/:id" element={<TitleRoute />} />
           <Route path="/compte" element={<AccountPage />} />
           <Route path="*" element={<RatePage />} />
         </Routes>

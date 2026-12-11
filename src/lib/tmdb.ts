@@ -70,4 +70,4 @@ export async function getTitleDetails(type: MediaType, id: number): Promise<Titl
   }
 }
 
-export const posterUrl = (path: string | null) => (path ? `https://image.tmdb.org/t/p/w342${path}` : null)
+export const posterUrl = (path: string | null, size: 'w342' | 'w780' = 'w342') => (path ? `https://image.tmdb.org/t/p/${size}${path}` : null)
