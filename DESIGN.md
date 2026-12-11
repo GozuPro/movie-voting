@@ -1,6 +1,6 @@
 # Design : « Envies »
 
-Direction choisie par Ugo le 11 décembre 2026 (option F parmi six maquettes).
+Direction choisie par Ugo le 11 décembre 2026 (option F parmi six maquettes). Pour toute évolution, la skill `ui-ux-pro-max` sert de référence.
 
 ## Idée
 Un ciel du soir : dégradé lavande puis pêche en haut de chaque page, qui se fond dans une page blanche (ou violet nuit en mode sombre). Les affiches apportent la couleur, l'interface reste calme.
