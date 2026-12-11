@@ -13,7 +13,7 @@ afterEach(() => vi.restoreAllMocks())
 function setup() {
   vi.spyOn(tmdb, 'getTrending').mockResolvedValue([t(1, [18]), t(2, [28]), t(3, [35], 'tv')])
   vi.spyOn(tmdb, 'getTitleDetails').mockImplementation(async (type, id) => ({ ...t(id, [], type), genres: [], overview: '', people: [], runtime: runtimes[id], seasons: null }))
-  render(<MemoryRouter><Tonight ratings={[]} watchlist={[]} now={new Date(2026, 11, 11, 21, 30)} /></MemoryRouter>)
+  render(<MemoryRouter><Tonight ratings={[]} watchlist={[]} now={new Date(2026, 11, 11, 21, 30)} rand={() => 0.5} /></MemoryRouter>)
 }
 
 test('suggests a title with its end time and reason, then other ideas', async () => {

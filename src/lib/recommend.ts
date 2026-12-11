@@ -1,4 +1,5 @@
 import type { Rating } from './filter'
+import { appeal, obscure } from './quality'
 import { ratingId } from './ratings'
 import type { Title } from './tmdb'
 
@@ -26,7 +27,8 @@ function dislikedGenres(ratings: Rating[]): Set<number> {
 
 /**
  * Ranks titles recommended by TMDB for each seed. A seed weighs more the higher it is rated (8 → 1, 10 → 3),
- * titles recommended by several seeds add up, titles in genres rated 4 or less on average drop to a quarter.
+ * titles recommended by several seeds add up, titles in genres rated 4 or less on average drop to a quarter,
+ * famous, well-liked and recent titles go up, little-known ones are left out.
  * `recs` maps a seed's ratingId to TMDB's recommendations for it; `exclude` holds ratingIds to leave out.
  */
 export function recommend(ratings: Rating[], recs: Map<string, Title[]>, exclude: Set<string>): Recommendation[] {
@@ -37,7 +39,7 @@ export function recommend(ratings: Rating[], recs: Map<string, Title[]>, exclude
     const weight = seed.rating - 7
     for (const t of recs.get(ratingId(seed)) ?? []) {
       const id = ratingId(t)
-      if (skip.has(id)) continue
+      if (skip.has(id) || obscure(t)) continue
       const prev = out.get(id)
       if (!prev) out.set(id, { ...t, score: weight, because: seed.title, best: weight })
       else {
@@ -47,6 +49,6 @@ export function recommend(ratings: Rating[], recs: Map<string, Title[]>, exclude
     }
   }
   return [...out.values()]
-    .map(({ best: _, ...r }) => ({ ...r, score: r.genreIds.some((g) => disliked.has(g)) ? r.score / 4 : r.score }))
+    .map(({ best: _, ...r }) => ({ ...r, score: (r.genreIds.some((g) => disliked.has(g)) ? r.score / 4 : r.score) * (0.5 + appeal(r)) }))
     .sort((a, b) => b.score - a.score)
 }
