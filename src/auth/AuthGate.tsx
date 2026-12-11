@@ -18,7 +18,13 @@ export function signInError(code: string): string | null {
 export function AuthGate({ children }: { children: ReactNode }) {
   const { status, user } = useSession()
   const [error, setError] = useState<string | null>(null)
-  if (status === 'loading') return <main className="center" aria-busy="true" />
+  if (status === 'loading')
+    return (
+      <main className="center gate" aria-busy="true">
+        <img src={`${import.meta.env.BASE_URL}icon.svg`} alt="" width="56" height="56" />
+        <p>Chargement de ton carnet…</p>
+      </main>
+    )
   if (status === 'allowed') return <>{children}</>
   return (
     <main className="center gate">

@@ -10,7 +10,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@fontsource-variable/geist": "^5.3.1",
+    "@fontsource-variable/figtree": "^5.3.1",
     "firebase": "^13.5.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

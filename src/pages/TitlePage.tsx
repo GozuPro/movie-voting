@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router'
 import { useSession } from '../auth/session'
 import { Poster } from '../components/Poster'
 import { RatingBar } from '../components/RatingBar'
-import { typeLabel } from '../lib/labels'
+import { duration, typeLabel } from '../lib/labels'
 import { deleteRating, ratingId, saveRating, useRatings } from '../lib/ratings'
 import { addToWatchlist, removeFromWatchlist, useWatchlist } from '../lib/watchlist'
 import { getTitleDetails, posterUrl, type MediaType, type TitleDetails } from '../lib/tmdb'
@@ -41,7 +41,7 @@ export function TitlePage() {
     typeLabel(t.type),
     t.year,
     t.genres.join(', '),
-    t.seasons ? `${t.seasons} saison${t.seasons > 1 ? 's' : ''}` : t.runtime ? `${t.runtime} min` : null,
+    t.seasons ? `${t.seasons} saison${t.seasons > 1 ? 's' : ''}` : t.runtime ? duration(t.runtime) : null,
   ].filter(Boolean)
 
   return (
@@ -58,8 +58,7 @@ export function TitlePage() {
         </div>
       </div>
       <div className="panel">
-        <h2>{existing ? 'Ta note' : 'Donne ta note'}</h2>
-        <RatingBar value={note} onChange={(n) => { setNote(n); setStatus('idle') }} />
+        <RatingBar label={existing ? 'Ta note' : 'Donne ta note'} value={note} onChange={(n) => { setNote(n); setStatus('idle') }} />
         <div className="actions">
           <button className="primary" disabled={note === null || note === existing?.rating} onClick={save}>
             {existing ? 'Modifier la note' : 'Enregistrer la note'}
