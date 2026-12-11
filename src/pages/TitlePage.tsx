@@ -17,7 +17,7 @@ export function TitlePage() {
   const [t, setT] = useState<TitleDetails | null>(null)
   const [error, setError] = useState(false)
   const [note, setNote] = useState<number | null>(null)
-  const [status, setStatus] = useState<'idle' | 'saved' | 'failed'>('idle')
+  const [status, setStatus] = useState<'idle' | 'saving' | 'saved' | 'failed'>('idle')
 
   const key = ratingId({ type, tmdbId: Number(id) })
   const existing = ratings?.find((r) => ratingId(r) === key)
@@ -31,10 +31,12 @@ export function TitlePage() {
   if (error) return <p className="note error">Impossible de charger ce titre. Vérifie ta connexion et réessaie.</p>
   if (!t) return <p className="note" aria-busy="true">Chargement…</p>
 
-  const save = () =>
-    saveRating(uid, t, note!)
+  const save = () => {
+    setStatus('saving')
+    return saveRating(uid, t, note!)
       .then(() => (toWatch ? removeFromWatchlist(uid, key) : undefined)) // seen now, so no longer "to watch"
       .then(() => setStatus('saved'), () => setStatus('failed'))
+  }
   const toggleWatch = () => (toWatch ? removeFromWatchlist(uid, key) : addToWatchlist(uid, t)).catch(() => setStatus('failed'))
   const remove = () => deleteRating(uid, key).then(() => navigate('/mes-titres'), () => setStatus('failed'))
   const facts = [
@@ -60,8 +62,8 @@ export function TitlePage() {
       <div className="panel">
         <RatingBar label={existing ? 'Ta note' : 'Donne ta note'} value={note} onChange={(n) => { setNote(n); setStatus('idle') }} />
         <div className="actions">
-          <button className="primary" disabled={note === null || note === existing?.rating} onClick={save}>
-            {existing ? 'Modifier la note' : 'Enregistrer la note'}
+          <button className="primary" disabled={note === null || note === existing?.rating || status === 'saving'} onClick={save}>
+            {status === 'saving' ? 'Enregistrement…' : existing ? 'Modifier la note' : 'Enregistrer la note'}
           </button>
           {existing && <button onClick={remove}>Retirer la note</button>}
           {!existing && <button aria-pressed={toWatch} onClick={toggleWatch}>{toWatch ? 'Retirer de À voir' : 'Ajouter à À voir'}</button>}
