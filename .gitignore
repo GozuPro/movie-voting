@@ -6,3 +6,8 @@ dist
 .firebase
 *.log
 *.tsbuildinfo
+
+# Impeccable local state and downloaded engine
+.impeccable/live/
+**/.impeccable/hook.cache.json
+.claude/skills/impeccable/scripts/bin/

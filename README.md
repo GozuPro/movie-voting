@@ -22,4 +22,6 @@ Chaque push sur `main` est construit et publié automatiquement sur GitHub Pages
 Les données et images des films et séries viennent de [TMDB](https://www.themoviedb.org/).
 This product uses the TMDB API but is not endorsed or certified by TMDB.
 
+La skill `.claude/skills/impeccable` vient de [pbakaus/impeccable](https://github.com/pbakaus/impeccable) (licence Apache 2.0, voir ses fichiers LICENSE et NOTICE.md), installée sans contrôle automatique et avec la télémétrie désactivée (`.impeccable/config.json`).
+
 La skill `.claude/skills/ponytail` vient de [dietrichgebert/ponytail](https://github.com/dietrichgebert/ponytail) (licence MIT, voir son fichier LICENSE).
