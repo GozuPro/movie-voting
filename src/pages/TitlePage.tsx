@@ -9,6 +9,8 @@ import { deleteRating, ratingId, saveRating, useRatings } from '../lib/ratings'
 import { addToWatchlist, removeFromWatchlist, useWatchlist } from '../lib/watchlist'
 import { getTitleDetails, posterUrl, type MediaType, type TitleDetails } from '../lib/tmdb'
 
+const SWIPE_TIP = 'mv-astuce-balayage'
+
 export function TitlePage() {
   const { type, id } = useParams() as { type: MediaType; id: string }
   const uid = useSession().user!.uid
@@ -23,7 +25,10 @@ export function TitlePage() {
   const [t, setT] = useState<TitleDetails | null>(null)
   const [error, setError] = useState(false)
   const [note, setNote] = useState<number | null>(null)
-  const [status, setStatus] = useState<'idle' | 'saving' | 'saved' | 'failed'>('idle')
+  const [status, setStatus] = useState<'idle' | 'saving' | 'saved' | 'removed' | 'failed'>('idle')
+  const [removed, setRemoved] = useState<number | null>(null)
+  const [tip] = useState(() => !localStorage.getItem(SWIPE_TIP))
+  useEffect(() => { if (tip && (prev || next)) localStorage.setItem(SWIPE_TIP, '1') }, [tip, prev, next])
 
   const key = ratingId({ type, tmdbId: Number(id) })
   const existing = ratings?.find((r) => ratingId(r) === key)
@@ -44,7 +49,11 @@ export function TitlePage() {
       .then(() => setStatus('saved'), () => setStatus('failed'))
   }
   const toggleWatch = () => (toWatch ? removeFromWatchlist(uid, key) : addToWatchlist(uid, t)).catch(() => setStatus('failed'))
-  const remove = () => deleteRating(uid, key).then(() => navigate('/mes-titres'), () => setStatus('failed'))
+  const remove = () => {
+    const old = existing!.rating
+    deleteRating(uid, key).then(() => { setRemoved(old); setNote(null); setStatus('removed') }, () => setStatus('failed'))
+  }
+  const undoRemove = () => saveRating(uid, t, removed!).then(() => { setNote(removed); setStatus('saved') }, () => setStatus('failed'))
   const facts = [
     typeLabel(t.type),
     t.year,
@@ -74,6 +83,7 @@ export function TitlePage() {
           <button type="button" disabled={!next} onClick={() => go(next)}>Suivant <Chevron dir="right" /></button>
         </nav>
       )}
+      {tip && (prev || next) && <p className="tip">Astuce : balaie la fiche vers la gauche ou la droite pour passer au titre suivant ou précédent.</p>}
       {posterUrl(t.posterPath) && <div className="sheet-glow" style={{ backgroundImage: `url(${posterUrl(t.posterPath)})` }} />}
       <div className="sheet-head">
         {t.posterPath ? (
@@ -101,6 +111,9 @@ export function TitlePage() {
           {!existing && <button aria-pressed={toWatch} onClick={toggleWatch}>{toWatch ? 'Retirer de À voir' : 'Ajouter à À voir'}</button>}
         </div>
         {status === 'saved' && <p className="note ok" role="status">Note enregistrée.</p>}
+        {status === 'removed' && (
+          <p className="undo" role="status">Note retirée.<button type="button" onClick={undoRemove}>Annuler</button></p>
+        )}
         {status === 'failed' && <p className="note error" role="alert">La modification n'a pas été enregistrée. Vérifie ta connexion et réessaie.</p>}
       </div>
       {t.overview && <p className="overview">{t.overview}</p>}

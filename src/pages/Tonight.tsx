@@ -1,3 +1,4 @@
+import { MIN_RATINGS } from '../lib/recommend'
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { useSession } from '../auth/session'
@@ -61,6 +62,11 @@ export function Tonight({ ratings, watchlist, now = new Date(), rand = Math.rand
   return (
     <section className="tonight" aria-labelledby="tonight-title">
       <h2 id="tonight-title">Envie de quoi ce soir ?</h2>
+      {ratings.length < MIN_RATINGS && (
+        <p className="tip">
+          {ratings.length === 0 ? 'Bienvenue ! ' : ''}Pour l'instant, ces idées sont les titres du moment. Note encore {MIN_RATINGS - ratings.length} titre{MIN_RATINGS - ratings.length > 1 ? 's' : ''} pour des idées choisies d'après tes goûts. Le plus rapide : <Link to="/rafale">Noter en rafale</Link>.
+        </p>
+      )}
       <div className="chips">
         <div role="group" aria-label="Durée">
           {LENGTHS.map(([v, label]) => <Chip key={v} label={label} on={w.length === v} onClick={() => set({ length: w.length === v ? null : v })} />)}
