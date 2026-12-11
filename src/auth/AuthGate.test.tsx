@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { expect, test, vi } from 'vitest'
 vi.mock('../lib/firebase', () => ({ auth: {}, db: {} }))
-import { AuthGate } from './AuthGate'
+import { AuthGate, signInError } from './AuthGate'
 import { SessionContext, type Session } from './session'
 
 const renderAs = (s: Partial<Session>) =>
@@ -25,4 +25,11 @@ test('not allowlisted shows access denied and sign out', () => {
 test('allowed shows the app', () => {
   renderAs({ status: 'allowed' })
   expect(screen.getByText('secret')).toBeInTheDocument()
+})
+
+test('sign-in errors are explained in French, a closed window is not an error', () => {
+  expect(signInError('auth/popup-blocked')).toMatch(/bloquée/)
+  expect(signInError('auth/unauthorized-domain')).toMatch(/gozupro.github.io/)
+  expect(signInError('auth/popup-closed-by-user')).toBeNull()
+  expect(signInError('auth/other')).toContain('auth/other')
 })
