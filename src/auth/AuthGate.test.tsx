@@ -1,0 +1,28 @@
+import { render, screen } from '@testing-library/react'
+import { expect, test, vi } from 'vitest'
+vi.mock('../lib/firebase', () => ({ auth: {}, db: {} }))
+import { AuthGate } from './AuthGate'
+import { SessionContext, type Session } from './session'
+
+const renderAs = (s: Partial<Session>) =>
+  render(
+    <SessionContext.Provider value={{ status: 'loading', user: null, isAdmin: false, ...s }}>
+      <AuthGate><p>secret</p></AuthGate>
+    </SessionContext.Provider>,
+  )
+
+test('signed out shows Google button', () => {
+  renderAs({ status: 'signedOut' })
+  expect(screen.getByRole('button', { name: 'Continuer avec Google' })).toBeInTheDocument()
+  expect(screen.queryByText('secret')).toBeNull()
+})
+test('not allowlisted shows access denied and sign out', () => {
+  renderAs({ status: 'denied', user: { email: 'x@gmail.com' } as Session['user'] })
+  expect(screen.getByText(/Accès réservé/)).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Se déconnecter' })).toBeInTheDocument()
+  expect(screen.queryByText('secret')).toBeNull()
+})
+test('allowed shows the app', () => {
+  renderAs({ status: 'allowed' })
+  expect(screen.getByText('secret')).toBeInTheDocument()
+})

@@ -1,0 +1,41 @@
+import { HashRouter, NavLink, Route, Routes } from 'react-router'
+import { AuthGate } from './auth/AuthGate'
+import { SessionContext, useFirebaseSession } from './auth/session'
+import { isConfigured } from './lib/firebase'
+import { AccountPage } from './pages/AccountPage'
+import { MyTitlesPage } from './pages/MyTitlesPage'
+import { RatePage } from './pages/RatePage'
+import { TitlePage } from './pages/TitlePage'
+
+export function Shell() {
+  return (
+    <>
+      <nav className="tabs" aria-label="Navigation">
+        <NavLink to="/" end>Noter</NavLink>
+        <NavLink to="/mes-titres">Mes titres</NavLink>
+        <NavLink to="/compte">Compte</NavLink>
+      </nav>
+      <main className="page">
+        <Routes>
+          <Route path="/" element={<RatePage />} />
+          <Route path="/mes-titres" element={<MyTitlesPage />} />
+          <Route path="/titre/:type/:id" element={<TitlePage />} />
+          <Route path="/compte" element={<AccountPage />} />
+          <Route path="*" element={<RatePage />} />
+        </Routes>
+      </main>
+    </>
+  )
+}
+
+export default function App() {
+  const session = useFirebaseSession()
+  if (!isConfigured) return <main className="center gate"><h1>Movie Voting</h1><p>L'application n'est pas encore configurée (Firebase).</p></main>
+  return (
+    <SessionContext.Provider value={session}>
+      <HashRouter>
+        <AuthGate><Shell /></AuthGate>
+      </HashRouter>
+    </SessionContext.Provider>
+  )
+}
