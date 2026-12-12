@@ -31,7 +31,7 @@ export function PersonPage() {
       {rated.length > 0 && (
         <>
           <h2>Tu as noté</h2>
-          <TitleRow titles={rated} caption={(t: Title) => `Ta note : ${mine.get(ratingId(t))}`} />
+          <TitleRow titles={rated} mine={(t: Title) => mine.get(ratingId(t))} />
         </>
       )}
       {others.length > 0 && (

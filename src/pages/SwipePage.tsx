@@ -75,13 +75,11 @@ export function SwipeDeck({ uid, ratings, watchlist, skipped }: { uid: string; r
   const card = deck[0]
   // Summary and trailer of the card on top (details are kept 12 h); the next card is fetched ahead
   const [info, setInfo] = useState<TitleDetails | null>(null)
-  const [plot, setPlot] = useState(false)
   const cardId = card ? ratingId(card) : ''
   useEffect(() => {
     if (!card) return
     let live = true
     setInfo(null)
-    setPlot(false)
     getTitleDetails(card.type, card.tmdbId).then((d) => live && setInfo(d), () => {})
     if (deck[1]) getTitleDetails(deck[1].type, deck[1].tmdbId).catch(() => {})
     return () => { live = false }
@@ -153,14 +151,9 @@ export function SwipeDeck({ uid, ratings, watchlist, skipped }: { uid: string; r
             <strong>{card.title}</strong>
             <small>{[typeLabel(card.type), card.year].filter(Boolean).join(', ')}</small>
           </div>
-          {info?.overview && (
-            <button type="button" className="card-btn" aria-expanded={plot} onPointerDown={(e) => e.stopPropagation()} onClick={() => setPlot((p) => !p)}>Résumé</button>
-          )}
           {info?.trailer && <Trailer youtubeKey={info.trailer} title={card.title} className="card-btn icon" iconOnly />}
         </div>
-        {plot && info && (
-          <p className="swipe-plot" onPointerDown={(e) => e.stopPropagation()} onClick={() => setPlot(false)}>{info.overview}</p>
-        )}
+
       </div>
       <div className="panel deck-panel">
         <RatingBar label="Ta note" value={note} onChange={(n) => { setNote(n); setFailed(false) }} />
@@ -173,6 +166,7 @@ export function SwipeDeck({ uid, ratings, watchlist, skipped }: { uid: string; r
         </div>
         {failed && <p className="note error" role="alert">Ce n'est pas enregistré. Vérifie ta connexion et réessaie.</p>}
       </div>
+      {info?.overview && <p className="overview deck-overview">{info.overview}</p>}
       <div className="toast" role="status">
         {last && <p className="undo">{lastText}<button type="button" onClick={undo} disabled={busy}>Annuler</button></p>}
       </div>
