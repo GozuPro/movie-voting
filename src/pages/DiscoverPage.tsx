@@ -62,14 +62,14 @@ export function Discover({ ratings, watchlist, skipped }: { ratings: Rating[]; w
           ) : top === null ? (
             <Loading><RowSkeleton /></Loading>
           ) : (
-            <TitleRow titles={ofYear(top)} />
+            <TitleRow titles={ofYear(top)} remember={`top-${year}-${kind}`} />
           )}
         </>
       )}
 
       {(!filtering || forYouShown.length > 0) && <h2>Pour toi</h2>}
       {filtering ? (
-        forYouShown.length > 0 && <TitleRow titles={forYouShown} caption={(t) => `Parce que tu as aimé ${(t as Recommendation).because}`} />
+        forYouShown.length > 0 && <TitleRow titles={forYouShown} remember={`pour-toi-${year}-${kind}`} caption={(t) => `Parce que tu as aimé ${(t as Recommendation).because}`} />
       ) : missing > 0 ? (
         <p className="note">
           Note encore {missing} titre{missing > 1 ? 's' : ''} pour recevoir des recommandations. <Link to="/noter">Noter un titre</Link>
@@ -79,24 +79,24 @@ export function Discover({ ratings, watchlist, skipped }: { ratings: Rating[]; w
       ) : forYou.length === 0 && trending === null && !error ? (
         <Loading><RowSkeleton /></Loading>
       ) : (
-        <TitleRow titles={forYou} caption={(t) => `Parce que tu as aimé ${(t as Recommendation).because}`} />
+        <TitleRow titles={forYou} remember="pour-toi" caption={(t) => `Parce que tu as aimé ${(t as Recommendation).because}`} />
       )}
 
       {(!filtering || listShown.length > 0) && <h2>À voir</h2>}
       {filtering ? (
-        listShown.length > 0 && <TitleRow titles={listShown} caption={releaseCaption} />
+        listShown.length > 0 && <TitleRow titles={listShown} remember={`a-voir-${year}-${kind}`} caption={releaseCaption} />
       ) : watchlist.length === 0 ? (
         <p className="note">Ta liste est vide. Ouvre un titre qui te tente et touche « À voir ».</p>
       ) : (
         // A new order gets a fresh row, so it does not open half-scrolled
-        <TitleRow key={list.map(ratingId).join()} titles={list} caption={releaseCaption} />
+        <TitleRow key={list.map(ratingId).join()} titles={list} remember={`a-voir-${list.map(ratingId).join()}`} caption={releaseCaption} />
       )}
 
       {(!filtering || trendShown.length > 0) && <h2>Tendances de la semaine</h2>}
       {trending === null && !error && !filtering ? (
         <Loading><RowSkeleton /></Loading>
       ) : (
-        trendShown.length > 0 && <TitleRow titles={trendShown} />
+        trendShown.length > 0 && <TitleRow titles={trendShown} remember={`tendances-${year}-${kind}`} />
       )}
     </>
   )
