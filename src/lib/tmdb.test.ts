@@ -26,14 +26,20 @@ test('movie details give directors and runtime', async () => {
   mockFetch({
     id: 27205, title: 'Inception', release_date: '2010-07-15', poster_path: null, runtime: 148, overview: 'Rêves',
     genres: [{ id: 878, name: 'Science-Fiction' }],
-    credits: { crew: [{ job: 'Director', name: 'Christopher Nolan' }, { job: 'Writer', name: 'X' }] },
+    credits: { crew: [{ id: 525, job: 'Director', name: 'Christopher Nolan' }, { job: 'Writer', name: 'X' }], cast: [{ id: 6193, name: 'Leonardo DiCaprio', character: 'Cobb', profile_path: '/l.jpg' }] },
+    videos: { results: [{ site: 'YouTube', type: 'Teaser', iso_639_1: 'en', key: 'tease' }, { site: 'YouTube', type: 'Trailer', iso_639_1: 'fr', key: 'bafr' }] },
+    release_dates: { results: [{ iso_3166_1: 'FR', release_dates: [{ type: 3, release_date: '2010-07-21T00:00:00.000Z' }] }] },
   })
   const d = await getTitleDetails('movie', 27205)
   expect(d).toMatchObject({ people: ['Christopher Nolan'], runtime: 148, seasons: null, genres: ['Science-Fiction'], genreIds: [878] })
+  expect(d.crew).toEqual([{ id: 525, name: 'Christopher Nolan', role: 'Réalisation', photoPath: null }])
+  expect(d.cast[0]).toEqual({ id: 6193, name: 'Leonardo DiCaprio', role: 'Cobb', photoPath: '/l.jpg' })
+  expect(d.trailer).toBe('bafr')
+  expect(d.releaseDate).toBe('2010-07-21')
 })
 
 test('tv details give creators and seasons', async () => {
-  mockFetch({ id: 1, name: 'Dark', first_air_date: '2017-12-01', genres: [], created_by: [{ name: 'Baran bo Odar' }], number_of_seasons: 3, episode_run_time: [] })
+  mockFetch({ id: 1, name: 'Dark', first_air_date: '2017-12-01', genres: [], created_by: [{ id: 9, name: 'Baran bo Odar' }], number_of_seasons: 3, episode_run_time: [], next_episode_to_air: null })
   expect(await getTitleDetails('tv', 1)).toMatchObject({ people: ['Baran bo Odar'], seasons: 3, runtime: null, year: 2017 })
 })
 

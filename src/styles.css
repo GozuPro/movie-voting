@@ -261,3 +261,15 @@ a.button.primary { background: var(--accent); border-color: var(--accent); color
 @media (prefers-reduced-motion: reduce) { .skel { animation: none; } }
 .chip-sep { flex: none; width: 1px; align-self: stretch; margin: 0.5rem 0.25rem; background: var(--line); }
 .years + .years { margin-top: 0; }
+
+/* Title sheet extras: trailer, audience, cast, person */
+.play { display: inline-flex; align-items: center; gap: 0.4rem; white-space: nowrap; margin-top: 0.75rem; }
+.public { margin: 0.5rem 0 0; color: var(--muted); font-size: 0.9375rem; }
+.public strong { color: var(--ink); font-variant-numeric: tabular-nums; }
+.trailer { width: min(94vw, 960px); aspect-ratio: 16 / 9; border: 0; border-radius: 14px; background: #000; }
+.cast { grid-auto-columns: 92px; }
+.face { display: block; width: 100%; aspect-ratio: 1; border-radius: 999px; object-fit: cover; background: var(--line); }
+.face.empty { display: grid; place-items: center; color: var(--muted); font-weight: 700; font-size: 1.5rem; }
+.face.lg { width: 96px; flex: none; }
+.person-head { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.25rem; }
+.person-head h1 { margin: 0; }

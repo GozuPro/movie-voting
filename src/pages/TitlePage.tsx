@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState, type TouchEvent } from 'react'
-import { useLocation, useNavigate, useParams } from 'react-router'
+import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { useSession } from '../auth/session'
 import { Poster } from '../components/Poster'
 import { RatingBar } from '../components/RatingBar'
 import { Loading, SheetSkeleton } from '../components/Skeletons'
 import { neighbours, titlePath } from '../lib/browse'
 import { duration, typeLabel } from '../lib/labels'
-import { deleteRating, ratingId, saveRating, useRatings } from '../lib/ratings'
+import { addPublicRating, deleteRating, ratingId, saveRating, useRatings } from '../lib/ratings'
 import { addToWatchlist, removeFromWatchlist, useWatchlist } from '../lib/watchlist'
-import { getTitleDetails, posterUrl, type MediaType, type TitleDetails } from '../lib/tmdb'
+import { getTitleDetails, photoUrl, posterUrl, type MediaType, type Person, type TitleDetails } from '../lib/tmdb'
 
 export function TitlePage() {
   const { type, id } = useParams() as { type: MediaType; id: string }
@@ -21,6 +21,8 @@ export function TitlePage() {
   const go = (path: string | null) => path && navigate(path, { replace: true, state: location.state })
   const swipeFrom = useRef<{ x: number; y: number } | null>(null)
   const lightbox = useRef<HTMLDialogElement>(null)
+  const trailer = useRef<HTMLDialogElement>(null)
+  const [playing, setPlaying] = useState(false)
   const [t, setT] = useState<TitleDetails | null>(null)
   const [error, setError] = useState(false)
   const [note, setNote] = useState<number | null>(null)
@@ -36,6 +38,8 @@ export function TitlePage() {
     getTitleDetails(type, Number(id)).then(setT, () => setError(true))
   }, [type, id])
   useEffect(() => { if (existing) setNote((n) => n ?? existing.rating) }, [existing])
+  // Notes saved before the audience rating was kept get it the first time their sheet opens
+  useEffect(() => { if (t && existing && existing.voteAverage == null && t.voteAverage) addPublicRating(uid, t).catch(() => {}) }, [t, existing, uid])
 
   if (error) return <p className="note error">Impossible de charger ce titre. Vérifie ta connexion et réessaie.</p>
   if (!t) return <Loading><SheetSkeleton /></Loading>
@@ -94,13 +98,23 @@ export function TitlePage() {
         <div>
           <h1>{t.title}</h1>
           <p className="facts">{facts.join(' / ')}</p>
-          {t.people.length > 0 && (
-            <p className="facts">{t.type === 'movie' ? 'Réalisation' : 'Création'} : {t.people.join(', ')}</p>
+          {t.crew.length > 0 && (
+            <p className="facts">
+              {t.type === 'movie' ? 'Réalisation' : 'Création'} :{' '}
+              {t.crew.map((p, i) => <span key={p.id}>{i > 0 && ', '}<Link to={`/personne/${p.id}`}>{p.name}</Link></span>)}
+            </p>
+          )}
+          {t.trailer && (
+            <button type="button" className="play" onClick={() => { setPlaying(true); trailer.current?.showModal?.() }}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5z" /></svg>
+              Bande-annonce
+            </button>
           )}
         </div>
       </div>
       <div className="panel">
         <RatingBar label={existing ? 'Ta note' : 'Donne ta note'} value={note} onChange={(n) => { setNote(n); setStatus('idle') }} />
+        {t.voteAverage ? <PublicRating average={t.voteAverage} mine={existing?.rating ?? null} /> : null}
         <div className="actions">
           <button className="primary" disabled={note === null || note === existing?.rating || status === 'saving'} onClick={save}>
             {status === 'saving' ? 'Enregistrement…' : existing ? 'Modifier la note' : 'Enregistrer la note'}
@@ -115,6 +129,26 @@ export function TitlePage() {
         {status === 'failed' && <p className="note error" role="alert">La modification n'a pas été enregistrée. Vérifie ta connexion et réessaie.</p>}
       </div>
       {t.overview && <p className="overview">{t.overview}</p>}
+      {t.cast.length > 0 && (
+        <>
+          <h2>Casting</h2>
+          <ul className="row cast">{t.cast.map((p) => <CastItem key={p.id} p={p} />)}</ul>
+        </>
+      )}
+      {t.trailer && (
+        <dialog ref={trailer} className="lightbox" aria-label={`Bande-annonce de ${t.title}`} onClose={() => setPlaying(false)} onClick={() => trailer.current?.close()}>
+          {playing && (
+            <iframe
+              className="trailer"
+              src={`https://www.youtube-nocookie.com/embed/${t.trailer}?autoplay=1&playsinline=1&rel=0`}
+              title={`Bande-annonce de ${t.title}`}
+              allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+              allowFullScreen
+            />
+          )}
+          <button type="button" className="lightbox-close">Fermer</button>
+        </dialog>
+      )}
       {t.posterPath && (
         <dialog ref={lightbox} className="lightbox" aria-label={`Affiche de ${t.title}`} onClick={() => lightbox.current?.close()}>
           <img src={posterUrl(t.posterPath, 'w780')!} alt={`Affiche de ${t.title}`} />
@@ -122,6 +156,32 @@ export function TitlePage() {
         </dialog>
       )}
     </article>
+  )
+}
+
+/** Audience rating next to yours, and how far apart you are. */
+function PublicRating({ average, mine }: { average: number; mine: number | null }) {
+  const avg = average.toLocaleString('fr-FR', { maximumFractionDigits: 1, minimumFractionDigits: 1 })
+  const gap = mine === null ? 0 : Math.round(mine - average)
+  return (
+    <p className="public">
+      Public <strong>{avg}</strong>
+      {gap >= 2 && <span> : tu es plus généreux de {gap} points</span>}
+      {gap <= -2 && <span> : tu es plus sévère de {-gap} points</span>}
+    </p>
+  )
+}
+
+function CastItem({ p }: { p: Person }) {
+  const photo = photoUrl(p.photoPath)
+  return (
+    <li>
+      <Link to={`/personne/${p.id}`}>
+        {photo ? <img className="face" src={photo} alt="" loading="lazy" /> : <span className="face empty" aria-hidden="true">{p.name.slice(0, 1)}</span>}
+        <span className="grid-title">{p.name}</span>
+        {p.role && <small className="row-caption">{p.role}</small>}
+      </Link>
+    </li>
   )
 }
 

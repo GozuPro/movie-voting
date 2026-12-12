@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 import { ratingId, toRating } from './ratings'
 import type { TitleDetails } from './tmdb'
 
-const t: TitleDetails = { type: 'tv', tmdbId: 1399, title: 'Dark', year: 2017, posterPath: null, genreIds: [18], genres: ['Drame'], overview: 'x', people: [], runtime: null, seasons: 3 }
+const t: TitleDetails = { type: 'tv', tmdbId: 1399, title: 'Dark', year: 2017, posterPath: null, genreIds: [18], genres: ['Drame'], overview: 'x', people: [], crew: [], cast: [], trailer: null, releaseDate: null, nextEpisode: null, runtime: null, seasons: 3 }
 
 test('ratingId is stable per title so re-rating replaces', () => {
   expect(ratingId(t)).toBe('tv-1399')
