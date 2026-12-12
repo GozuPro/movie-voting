@@ -273,3 +273,12 @@ a.button.primary { background: var(--accent); border-color: var(--accent); color
 .face.lg { width: 96px; flex: none; }
 .person-head { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.25rem; }
 .person-head h1 { margin: 0; }
+
+/* Trailer: black, whole screen; on a phone held upright the video is turned to landscape */
+.player::backdrop, .player:fullscreen { background: #000; }
+.player .trailer { width: 100vw; height: 100dvh; max-width: none; aspect-ratio: auto; border-radius: 0; }
+@media (orientation: portrait) and (max-width: 700px) {
+  .player .trailer { position: fixed; top: 50%; left: 50%; width: 100dvh; height: 100vw; transform: translate(-50%, -50%) rotate(90deg); }
+}
+button.watch { display: inline-flex; align-items: center; justify-content: center; gap: 0.3rem; }
+button.watch[aria-pressed='true'] { background: color-mix(in srgb, var(--accent) 14%, var(--surface)); border-color: var(--accent); color: var(--accent); }
