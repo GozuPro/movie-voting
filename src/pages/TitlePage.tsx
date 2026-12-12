@@ -121,7 +121,7 @@ export function TitlePage() {
         <div className="actions deck-actions">
           <button type="button" onClick={notSeen} disabled={status === 'saving'}>Skip</button>
           <button type="button" className="primary" onClick={save} disabled={note === null || note === existing?.rating || status === 'saving'}>
-            {status === 'saving' ? '…' : note ? `Valider ${note}` : 'Valider'}
+            {status === 'saving' ? '…' : note && note === existing?.rating ? `Noté ${note}` : note ? `Valider ${note}` : 'Valider'}
           </button>
           <button type="button" className="watch" aria-pressed={toWatch} onClick={toggleWatch} disabled={status === 'saving'}>
             {toWatch && <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10" /></svg>}

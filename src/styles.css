@@ -85,7 +85,8 @@ button:disabled { opacity: 0.45; cursor: default; }
 .tabs {
   position: fixed; inset: auto 0 0 0; z-index: 10; display: flex; justify-content: space-around;
   padding: 0.4rem 0.5rem calc(0.4rem + env(safe-area-inset-bottom));
-  background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: blur(16px);
+  /* Same colour as the phone's own bars (theme-color): Android's bar under the tabs then looks like part of them */
+  background: var(--sky-top);
   border-top: 1px solid var(--line);
 }
 .tabs a { flex: 1; text-align: center; padding: 0.7rem 0.25rem; color: var(--muted); text-decoration: none; font-weight: 600; font-size: 0.9375rem; }
@@ -288,17 +289,13 @@ button.watch[aria-pressed='true'] { background: color-mix(in srgb, var(--accent)
 .badge.public { left: 6px; right: auto; min-width: 0; background: rgb(10 8 18 / 0.72); color: #fff; font-weight: 700; font-size: 0.8125rem; backdrop-filter: blur(4px); }
 .swipe-card .badge.public { top: 12px; left: 12px; font-size: 0.9375rem; padding: 0.2rem 0.55rem; }
 
-/* Noter card: summary and trailer without leaving the card */
+/* Noter card: the trailer plays from the card; the summary sits under the rating */
 .card-btn { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 0.3rem; min-height: 44px; padding: 0 0.9rem; border: 0; border-radius: 999px; background: rgb(255 255 255 / 0.18); color: #fff; font-weight: 700; backdrop-filter: blur(8px); }
 .card-btn.icon { width: 44px; padding: 0; }
-.card-btn[aria-expanded='true'] { background: #fff; color: var(--encre); }
-.swipe-plot {
-  position: absolute; inset: 0 0 4.75rem; margin: 0; padding: 1.25rem 1rem; overflow-y: auto; color: #fff; font-size: 0.9375rem; line-height: 1.5;
-  background: rgb(10 8 18 / 0.82); backdrop-filter: blur(6px);
-}
 
 /* Export for an AI */
 .export { display: block; width: 100%; box-sizing: border-box; margin-top: 1rem; padding: 0.9rem 1rem; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--ink); font: inherit; font-size: 0.875rem; line-height: 1.5; resize: vertical; }
 .export-skel { height: 320px; border-radius: 14px; }
 .button-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 1.1rem; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-weight: 700; text-decoration: none; }
 .button-link + h2 { margin-top: 2rem; }
+.deck-overview { margin: 1rem 0 0; }
