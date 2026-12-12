@@ -7,7 +7,7 @@ import { SearchTitles } from '../components/SearchTitles'
 import { CardSkeleton, Loading } from '../components/Skeletons'
 import { buildDeck } from '../lib/deck'
 import type { Rating } from '../lib/filter'
-import { typeLabel } from '../lib/labels'
+import { average, typeLabel } from '../lib/labels'
 import { deleteRating, ratingId, saveRating, useRatings } from '../lib/ratings'
 import { appeal, weightedShuffle } from '../lib/quality'
 import { randomSeeds, recommend } from '../lib/recommend'
@@ -17,6 +17,7 @@ import { addToWatchlist, removeFromWatchlist, useWatchlist, type WatchItem } fro
 
 const MAX_ROUNDS = 15
 const SEEDS_PER_ROUND = 4 // liked titles asked for recommendations each round
+const RECENT_SINCE = new Date().getFullYear() - 10 // well-known titles of the last ten years only
 const POPULAR_PAGES = 20 // well-known titles are drawn from TMDB's 20 most-voted pages, in random order
 const THROW = 100 // px of horizontal drag that sends the card away
 
@@ -47,8 +48,8 @@ export function SwipeDeck({ uid, ratings, watchlist, skipped }: { uid: string; r
     const page = pages[round % pages.length]
     Promise.all([
       Promise.all(seeds.map((s) => getRecommendations(s.type, s.tmdbId).then((r) => [ratingId(s), r] as const, () => [ratingId(s), [] as Title[]] as const))),
-      getPopular('movie', page),
-      getPopular('tv', page),
+      getPopular('movie', page, RECENT_SINCE),
+      getPopular('tv', page, RECENT_SINCE),
     ]).then(
       ([pairs, m, s]) => {
         if (!live) return
@@ -130,6 +131,7 @@ export function SwipeDeck({ uid, ratings, watchlist, skipped }: { uid: string; r
         ) : (
           <Poster path={null} title={card.title} />
         )}
+        {card.voteAverage ? <span className="badge public" aria-label={`Public ${average(card.voteAverage)} sur 10`}>{average(card.voteAverage)}</span> : null}
         <span className="swipe-hint left" style={{ opacity: Math.min(1, -dx / THROW) }}>Skip</span>
         <span className="swipe-hint right" style={{ opacity: Math.min(1, dx / THROW) }}>À voir</span>
         <div className="swipe-caption">
