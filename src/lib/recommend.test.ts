@@ -43,3 +43,11 @@ test('random seeds: liked titles only, a different handful from one draw to the 
   expect(draws.size).toBeGreaterThan(1)
   for (const d of draws) expect(d).not.toContain('7')
 })
+
+test('recent titles come before old ones', () => {
+  const liked = { type: 'movie' as const, tmdbId: 1, title: 'Aimé', year: 2020, posterPath: null, genreIds: [], genres: [], rating: 9, ratedAt: 0 }
+  const old = { type: 'movie' as const, tmdbId: 2005, title: 'Vieux', year: 2005, posterPath: null, genreIds: [], voteCount: 9000, voteAverage: 8 }
+  const fresh = { type: 'movie' as const, tmdbId: 2025, title: 'Récent', year: new Date().getFullYear() - 1, posterPath: null, genreIds: [], voteCount: 900, voteAverage: 7 }
+  const out = recommend([liked], new Map([['movie-1', [old, fresh]]]), new Set())
+  expect(out.map((r) => r.title)).toEqual(['Récent', 'Vieux'])
+})

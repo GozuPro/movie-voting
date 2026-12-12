@@ -35,6 +35,13 @@ function dislikedGenres(ratings: Rating[]): Set<number> {
   return new Set([...sums].filter(([, s]) => s.total / s.n <= 4).map(([g]) => g))
 }
 
+/** Recent titles first: the last 3 years count double, older than 10 years a fifth, older than 20 years almost nothing. */
+export function recency(t: Title, thisYear = new Date().getFullYear()): number {
+  if (!t.year) return 0.5
+  const age = thisYear - t.year
+  return age <= 3 ? 2 : age <= 6 ? 1.2 : age <= 10 ? 0.7 : age <= 20 ? 0.2 : 0.05
+}
+
 /**
  * Ranks titles recommended by TMDB for each seed. A seed weighs more the higher it is rated (8 → 1, 10 → 3),
  * titles recommended by several seeds add up, titles in genres rated 4 or less on average drop to a quarter,
@@ -59,6 +66,6 @@ export function recommend(ratings: Rating[], recs: Map<string, Title[]>, exclude
     }
   }
   return [...out.values()]
-    .map(({ best: _, ...r }) => ({ ...r, score: (r.genreIds.some((g) => disliked.has(g)) ? r.score / 4 : r.score) * (0.5 + appeal(r)) }))
+    .map(({ best: _, ...r }) => ({ ...r, score: (r.genreIds.some((g) => disliked.has(g)) ? r.score / 4 : r.score) * (0.5 + appeal(r)) * recency(r) }))
     .sort((a, b) => b.score - a.score)
 }

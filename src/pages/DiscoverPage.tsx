@@ -9,7 +9,7 @@ import type { Rating } from '../lib/filter'
 import { buildDeck } from '../lib/deck'
 import { ratingId, useRatings } from '../lib/ratings'
 import { MIN_RATINGS, pickSeeds, type Recommendation } from '../lib/recommend'
-import { getTopOfYear, type Title } from '../lib/tmdb'
+import { getTopOfYear, type MediaType, type Title } from '../lib/tmdb'
 import { useForYou } from '../lib/useForYou'
 import { useReleases } from '../lib/useReleases'
 import { useSkipped } from '../lib/skips'
@@ -22,6 +22,7 @@ export function Discover({ ratings, watchlist, skipped }: { ratings: Rating[]; w
   const list = useMemo(() => [...watchlist].sort((a, b) => Number(!!releases.get(ratingId(b))?.isNew) - Number(!!releases.get(ratingId(a))?.isNew)), [watchlist, releases])
   const releaseCaption = (t: Title) => releases.get(ratingId(t))?.label ?? ''
   const [year, setYear] = useState(0)
+  const [kind, setKind] = useState<MediaType | ''>('')
   const [top, setTop] = useState<Title[] | null>(null)
   const [topError, setTopError] = useState(false)
   const seen = useMemo(() => new Set([...[...ratings, ...watchlist].map(ratingId), ...skipped]), [ratings, watchlist, skipped])
@@ -38,7 +39,8 @@ export function Discover({ ratings, watchlist, skipped }: { ratings: Rating[]; w
     return () => { live = false }
   }, [year]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const ofYear = <T extends { year: number | null }>(list: T[]) => (year ? list.filter((t) => t.year === year) : list)
+  const filtering = year > 0 || kind !== ''
+  const ofYear = <T extends Title>(list: T[]) => list.filter((t) => (!year || t.year === year) && (!kind || t.type === kind))
   const missing = MIN_RATINGS - ratings.length
   const liked = pickSeeds(ratings).length
   const forYouShown = ofYear(forYou)
@@ -47,6 +49,11 @@ export function Discover({ ratings, watchlist, skipped }: { ratings: Rating[]; w
 
   return (
     <>
+      <div className="years" role="group" aria-label="Films ou séries">
+        {([['', 'Tout'], ['movie', 'Films'], ['tv', 'Séries']] as const).map(([v, label]) => (
+          <button key={v} type="button" className="chip" aria-pressed={kind === v} onClick={() => setKind(v)}>{label}</button>
+        ))}
+      </div>
       <YearPicker value={year} onChange={setYear} />
       {error && <p className="note error">Les suggestions n'ont pas pu être chargées. Vérifie ta connexion et réessaie.</p>}
 
@@ -58,13 +65,13 @@ export function Discover({ ratings, watchlist, skipped }: { ratings: Rating[]; w
           ) : top === null ? (
             <Loading><RowSkeleton /></Loading>
           ) : (
-            <TitleRow titles={top} />
+            <TitleRow titles={ofYear(top)} />
           )}
         </>
       )}
 
-      {(!year || forYouShown.length > 0) && <h2>Pour toi</h2>}
-      {year ? (
+      {(!filtering || forYouShown.length > 0) && <h2>Pour toi</h2>}
+      {filtering ? (
         forYouShown.length > 0 && <TitleRow titles={forYouShown} caption={(t) => `Parce que tu as aimé ${(t as Recommendation).because}`} />
       ) : missing > 0 ? (
         <p className="note">
@@ -78,8 +85,8 @@ export function Discover({ ratings, watchlist, skipped }: { ratings: Rating[]; w
         <TitleRow titles={forYou} caption={(t) => `Parce que tu as aimé ${(t as Recommendation).because}`} />
       )}
 
-      {(!year || listShown.length > 0) && <h2>À voir</h2>}
-      {year ? (
+      {(!filtering || listShown.length > 0) && <h2>À voir</h2>}
+      {filtering ? (
         listShown.length > 0 && <TitleRow titles={listShown} caption={releaseCaption} />
       ) : watchlist.length === 0 ? (
         <p className="note">Ta liste est vide. Ouvre un titre qui te tente et touche « À voir ».</p>
@@ -88,8 +95,8 @@ export function Discover({ ratings, watchlist, skipped }: { ratings: Rating[]; w
         <TitleRow key={list.map(ratingId).join()} titles={list} caption={releaseCaption} />
       )}
 
-      {(!year || trendShown.length > 0) && <h2>Tendances de la semaine</h2>}
-      {trending === null && !error && !year ? (
+      {(!filtering || trendShown.length > 0) && <h2>Tendances de la semaine</h2>}
+      {trending === null && !error && !filtering ? (
         <Loading><RowSkeleton /></Loading>
       ) : (
         trendShown.length > 0 && <TitleRow titles={trendShown} />

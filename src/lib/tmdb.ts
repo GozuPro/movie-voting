@@ -103,9 +103,13 @@ export const getTopOfYear = (type: MediaType, year: number): Promise<Title[]> =>
     [type === 'movie' ? 'primary_release_year' : 'first_air_date_year']: String(year),
   }, (d) => onlyTitles(d.results, type))
 
-/** Most-voted titles of all time, page by page: the ones people are most likely to have seen. */
-export const getPopular = (type: MediaType, page: number): Promise<Title[]> =>
-  get(`/discover/${type}`, { sort_by: 'vote_count.desc', page: String(page) }, (d) => onlyTitles(d.results, type))
+/** Most-voted titles, page by page: the ones people are most likely to have seen. With `since`, only titles out that year or later. */
+export const getPopular = (type: MediaType, page: number, since?: number): Promise<Title[]> =>
+  get(`/discover/${type}`, {
+    sort_by: 'vote_count.desc',
+    page: String(page),
+    ...(since && { [type === 'movie' ? 'primary_release_date.gte' : 'first_air_date.gte']: `${since}-01-01` }),
+  }, (d) => onlyTitles(d.results, type))
 
 export const getRecommendations = (type: MediaType, id: number): Promise<Title[]> =>
   get(`/${type}/${id}/recommendations`, {}, (d) => onlyTitles(d.results, type))

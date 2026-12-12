@@ -48,3 +48,13 @@ test('skipped titles are never suggested again', async () => {
   expect(screen.queryByText('Reco 99')).toBeNull()
   expect(screen.queryByText('Reco 51')).toBeNull()
 })
+
+test('Films / Séries keeps only that kind, with the audience average on each poster', async () => {
+  vi.spyOn(tmdb, 'getTrending').mockResolvedValue([{ ...t(1), voteAverage: 7.84, voteCount: 900 }, { ...t(2), type: 'tv' }])
+  render(<MemoryRouter><Discover ratings={[]} watchlist={[]} skipped={new Set()} /></MemoryRouter>)
+  expect(await screen.findByText('Reco 2')).toBeInTheDocument()
+  expect(screen.getByText('7,8')).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'Séries' }))
+  expect(screen.queryByText('Reco 1')).toBeNull()
+  expect(screen.getByText('Reco 2')).toBeInTheDocument()
+})
