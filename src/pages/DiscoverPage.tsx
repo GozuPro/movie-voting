@@ -97,7 +97,7 @@ export function DiscoverPage() {
   const watchlist = useWatchlist(uid)
   return (
     <section className="discover">
-      <h1 className="brand"><img src={`${import.meta.env.BASE_URL}icon.svg`} alt="" width="36" height="36" />Découvrir</h1>
+      <h1>Découvrir</h1>
       <SearchTitles>
         {ratings === null || watchlist === null ? (
           <Loading>{['Pour toi', 'À voir', 'Tendances de la semaine'].map((h) => <div key={h}><h2>{h}</h2><RowSkeleton /></div>)}</Loading>

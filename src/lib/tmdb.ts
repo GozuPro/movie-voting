@@ -21,11 +21,35 @@ export interface TitleDetails extends Title {
 
 const API = 'https://api.themoviedb.org/3'
 
+const KEEP_MS = 12 * 3600 * 1000 // TMDB lists and details change slowly: reuse them for 12 hours
+const pending = new Map<string, Promise<any>>() // eslint-disable-line @typescript-eslint/no-explicit-any
+
 async function get(path: string, params: Record<string, string> = {}) {
   const qs = new URLSearchParams({ api_key: import.meta.env.VITE_TMDB_API_KEY ?? '', language: 'fr-FR', ...params })
-  const res = await fetch(`${API}${path}?${qs}`)
-  if (!res.ok) throw new Error(`TMDB ${res.status}`)
-  return res.json()
+  const key = `tmdb:${path}?${new URLSearchParams(params)}`
+  const keep = path !== '/search/multi'
+  if (keep) {
+    try {
+      const hit = JSON.parse(localStorage.getItem(key) ?? 'null')
+      if (hit && Date.now() - hit.at < KEEP_MS) return hit.data
+    } catch { /* unreadable entry: fetch again */ }
+    if (pending.has(key)) return pending.get(key)
+  }
+  const job = fetch(`${API}${path}?${qs}`).then(async (res) => {
+    if (!res.ok) throw new Error(`TMDB ${res.status}`)
+    const data = await res.json()
+    if (keep) {
+      try { localStorage.setItem(key, JSON.stringify({ at: Date.now(), data })) } catch { forgetOld() }
+    }
+    return data
+  }).finally(() => pending.delete(key))
+  if (keep) pending.set(key, job)
+  return job
+}
+
+/** Storage full: drop the saved TMDB answers, they will be fetched again. */
+function forgetOld() {
+  for (const k of Object.keys(localStorage)) if (k.startsWith('tmdb:')) localStorage.removeItem(k)
 }
 
 const yearOf = (date?: string) => (date ? Number(date.slice(0, 4)) : null)

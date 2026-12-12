@@ -10,8 +10,6 @@ import { deleteRating, ratingId, saveRating, useRatings } from '../lib/ratings'
 import { addToWatchlist, removeFromWatchlist, useWatchlist } from '../lib/watchlist'
 import { getTitleDetails, posterUrl, type MediaType, type TitleDetails } from '../lib/tmdb'
 
-const SWIPE_TIP = 'mv-astuce-balayage'
-
 export function TitlePage() {
   const { type, id } = useParams() as { type: MediaType; id: string }
   const uid = useSession().user!.uid
@@ -28,8 +26,7 @@ export function TitlePage() {
   const [note, setNote] = useState<number | null>(null)
   const [status, setStatus] = useState<'idle' | 'saving' | 'saved' | 'removed' | 'failed'>('idle')
   const [removed, setRemoved] = useState<number | null>(null)
-  const [tip] = useState(() => !localStorage.getItem(SWIPE_TIP))
-  useEffect(() => { if (tip && (prev || next)) localStorage.setItem(SWIPE_TIP, '1') }, [tip, prev, next])
+
 
   const key = ratingId({ type, tmdbId: Number(id) })
   const existing = ratings?.find((r) => ratingId(r) === key)
@@ -84,7 +81,7 @@ export function TitlePage() {
           <button type="button" disabled={!next} onClick={() => go(next)}>Suivant <Chevron dir="right" /></button>
         </nav>
       )}
-      {tip && (prev || next) && <p className="tip">Astuce : balaie la fiche vers la gauche ou la droite pour passer au titre suivant ou précédent.</p>}
+
       {posterUrl(t.posterPath) && <div className="sheet-glow" style={{ backgroundImage: `url(${posterUrl(t.posterPath)})` }} />}
       <div className="sheet-head">
         {t.posterPath ? (

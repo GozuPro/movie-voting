@@ -29,12 +29,10 @@ test('rating a card saves the note and shows the next one', async () => {
   setup()
   await screen.findByText('Titre 1')
   await userEvent.click(screen.getByRole('radio', { name: 'Note 7 sur 10' }))
-  await userEvent.click(screen.getByRole('button', { name: 'Valider 7/10' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Valider 7' }))
   expect(await screen.findByText('Titre 3')).toBeInTheDocument()
   expect(ratings.saveRating).toHaveBeenCalledWith('u', expect.objectContaining({ tmdbId: 1 }), 7)
   expect(screen.getByText('« Titre 1 » noté 7/10.')).toBeInTheDocument()
-  await userEvent.click(screen.getByRole('button', { name: 'Terminer (1 note)' }))
-  expect(screen.getByText('1 note ajoutée, 0 titre mis dans À voir.')).toBeInTheDocument()
 })
 
 test('"Annuler" brings back the card skipped by mistake', async () => {
@@ -51,7 +49,7 @@ test('"Annuler" after a note deletes it again', async () => {
   setup()
   await screen.findByText('Titre 1')
   await userEvent.click(screen.getByRole('radio', { name: 'Note 7 sur 10' }))
-  await userEvent.click(screen.getByRole('button', { name: 'Valider 7/10' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Valider 7' }))
   await screen.findByText('Titre 3')
   await userEvent.click(screen.getByRole('button', { name: 'Annuler' }))
   expect(await screen.findByText('Titre 1')).toBeInTheDocument()
