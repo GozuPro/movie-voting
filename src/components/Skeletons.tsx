@@ -1,3 +1,5 @@
+import { useLiveProblem } from '../lib/live'
+
 /** Grey placeholders with the size of the real content, so pages do not jump while loading. */
 export function RowSkeleton() {
   return (
@@ -34,6 +36,16 @@ export function CardSkeleton() {
   )
 }
 
-export const Loading = ({ children }: { children: React.ReactNode }) => (
-  <div aria-busy="true"><p className="sr-only">Chargement…</p>{children}</div>
-)
+/** Grey boxes while loading; if the account's data does not come, says so with a way out. */
+export function Loading({ children }: { children: React.ReactNode }) {
+  const problem = useLiveProblem()
+  if (problem)
+    return (
+      <div className="panel" role="alert">
+        <p>{problem === 'timeout' ? 'Tes données mettent trop de temps à arriver.' : "Tes données n'ont pas pu être chargées."} Vérifie ta connexion, puis réessaie.</p>
+        <button type="button" className="primary" onClick={() => location.reload()}>Réessayer</button>
+        <p className="facts">Code : {problem}</p>
+      </div>
+    )
+  return <div aria-busy="true"><p className="sr-only">Chargement…</p>{children}</div>
+}
