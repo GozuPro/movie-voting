@@ -51,3 +51,13 @@ test('recommendations without media_type take the seed type', async () => {
   mockFetch({ results: [{ id: 2, name: 'Dark', first_air_date: '2017-12-01', poster_path: null, genre_ids: [18] }] })
   expect(await getRecommendations('tv', 1)).toEqual([{ type: 'tv', tmdbId: 2, title: 'Dark', year: 2017, posterPath: null, genreIds: [18] }])
 })
+
+test('lists are kept on the phone, search is not', async () => {
+  mockFetch({ results: [] })
+  await getRecommendations('movie', 1)
+  await getRecommendations('movie', 1)
+  expect(fetch).toHaveBeenCalledTimes(1)
+  await searchTitles('dune')
+  await searchTitles('dune')
+  expect(fetch).toHaveBeenCalledTimes(3)
+})

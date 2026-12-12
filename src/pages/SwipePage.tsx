@@ -26,7 +26,6 @@ export function SwipeDeck({ uid, ratings, watchlist }: { uid: string; ratings: R
   const [rated, setRated] = useState(0)
   const [added, setAdded] = useState(0)
   const [last, setLast] = useState<{ kind: 'skip' | 'watch' | 'rate'; card: Title; note?: number } | null>(null)
-  const [ended, setEnded] = useState(false)
   const [note, setNote] = useState<number | null>(null)
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -100,29 +99,11 @@ export function SwipeDeck({ uid, ratings, watchlist }: { uid: string; ratings: R
     else setDx(0)
   }
 
-  if (ended)
-    return (
-      <div className="panel deck-end">
-        <h2>Session terminée</h2>
-        <p>{rated} note{rated > 1 ? 's' : ''} ajoutée{rated > 1 ? 's' : ''}, {added} titre{added > 1 ? 's' : ''} mis dans À voir.</p>
-        <div className="actions">
-          <button type="button" className="primary" onClick={() => setEnded(false)}>Continuer</button>
-          <Link className="button" to="/">Aller à Découvrir</Link>
-        </div>
-      </div>
-    )
   if (error && !card) return <p className="note error">Les titres n'ont pas pu être chargés. Vérifie ta connexion et réessaie.</p>
   if (!card) return loading ? <Loading><CardSkeleton /></Loading> : <p className="note">Plus de titres à proposer pour l'instant. Reviens plus tard !</p>
 
   return (
     <div className="deck">
-      <div className="deck-count" role="status">
-        {last ? (
-          <p className="undo">{lastText}<button type="button" onClick={undo} disabled={busy}>Annuler</button></p>
-        ) : (
-          <p>Glisse à gauche si tu ne l’as pas vu, à droite pour l’ajouter à À voir.</p>
-        )}
-      </div>
       <div
         className="swipe-card"
         style={{ transform: `translateX(${dx}px) rotate(${dx / 24}deg)`, transition: drag.current === null ? undefined : 'none' }}
@@ -144,18 +125,18 @@ export function SwipeDeck({ uid, ratings, watchlist }: { uid: string; ratings: R
         </div>
       </div>
       <div className="panel deck-panel">
-        <RatingBar label="Tu l'as vu ? Note-le" value={note} onChange={(n) => { setNote(n); setFailed(false) }} />
+        <RatingBar label="Ta note" value={note} onChange={(n) => { setNote(n); setFailed(false) }} />
         <div className="actions deck-actions">
           <button type="button" onClick={notSeen} disabled={busy}>Pas vu</button>
-          <button type="button" onClick={toWatch} disabled={busy}>À voir</button>
           <button type="button" className="primary" onClick={rate} disabled={!note || busy}>
-            {busy ? 'Enregistrement…' : note ? `Valider ${note}/10` : 'Valider'}
+            {busy ? '…' : note ? `Valider ${note}` : 'Valider'}
           </button>
+          <button type="button" onClick={toWatch} disabled={busy}>À voir</button>
         </div>
         {failed && <p className="note error" role="alert">Ce n'est pas enregistré. Vérifie ta connexion et réessaie.</p>}
       </div>
-      <div className="deck-foot">
-        <button type="button" className="link" onClick={() => setEnded(true)}>Terminer ({rated} note{rated > 1 ? 's' : ''})</button>
+      <div className="toast" role="status">
+        {last && <p className="undo">{lastText}<button type="button" onClick={undo} disabled={busy}>Annuler</button></p>}
       </div>
     </div>
   )
@@ -167,7 +148,7 @@ export function SwipePage() {
   const watchlist = useWatchlist(uid)
   return (
     <section className="swipe">
-      <h1 className="swipe-title">Noter</h1>
+      <h1>Noter</h1>
       <SearchTitles>
         {ratings === null || watchlist === null ? <Loading><CardSkeleton /></Loading> : <SwipeDeck uid={uid} ratings={ratings} watchlist={watchlist} />}
       </SearchTitles>

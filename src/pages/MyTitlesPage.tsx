@@ -25,15 +25,12 @@ function MoreButton({ onMore }: { onMore: () => void }) {
 export function MyTitles({ ratings }: { ratings: Rating[] }) {
   const [query, setQuery] = useState('')
   const [type, setType] = useState<MediaType | ''>('')
-  const [minRating, setMinRating] = useState(0)
-  const [genre, setGenre] = useState('')
   const [year, setYear] = useState(0)
   const [sort, setSort] = useState<RatingSort>('date')
-  const genres = useMemo(() => [...new Set(ratings.flatMap((r) => r.genres))].sort((a, b) => a.localeCompare(b, 'fr')), [ratings])
   const years = useMemo(() => [...new Set(ratings.map((r) => r.year).filter((y): y is number => !!y))].sort((a, b) => b - a), [ratings])
-  const shown = filterRatings(ratings, { query, type: type || undefined, minRating, genre, year }, sort)
+  const shown = filterRatings(ratings, { query, type: type || undefined, year }, sort)
   const [limit, setLimit] = useState(PAGE)
-  useEffect(() => setLimit(PAGE), [query, type, minRating, genre, year, sort])
+  useEffect(() => setLimit(PAGE), [query, type, year, sort])
 
   if (ratings.length === 0)
     return (
@@ -45,27 +42,16 @@ export function MyTitles({ ratings }: { ratings: Rating[] }) {
   return (
     <>
       <input className="search" type="search" placeholder="Chercher dans mes titres" aria-label="Chercher dans mes titres" value={query} onChange={(e) => setQuery(e.target.value)} />
-      <div className="segmented" role="group" aria-label="Type">
+      <div className="years" role="group" aria-label="Type et tri">
         {([['', 'Tout'], ['movie', 'Films'], ['tv', 'Séries']] as const).map(([v, label]) => (
-          <button key={v} aria-pressed={type === v} onClick={() => setType(v)}>{label}</button>
+          <button key={v} type="button" className="chip" aria-pressed={type === v} onClick={() => setType(v)}>{label}</button>
+        ))}
+        <span className="chip-sep" aria-hidden="true" />
+        {([['date', 'Récents'], ['rating', 'Mieux notés'], ['title', 'A à Z']] as const).map(([v, label]) => (
+          <button key={v} type="button" className="chip" aria-pressed={sort === v} onClick={() => setSort(v)}>{label}</button>
         ))}
       </div>
       {years.length > 1 && <YearPicker value={year} onChange={setYear} years={years} />}
-      <div className="filters">
-        <label>Note<select value={minRating} onChange={(e) => setMinRating(Number(e.target.value))}>
-          <option value={0}>Toutes</option>
-          {[9, 8, 7, 6, 5].map((n) => <option key={n} value={n}>{n} et plus</option>)}
-        </select></label>
-        <label>Genre<select value={genre} onChange={(e) => setGenre(e.target.value)}>
-          <option value="">Tous</option>
-          {genres.map((g) => <option key={g}>{g}</option>)}
-        </select></label>
-        <label>Tri<select value={sort} onChange={(e) => setSort(e.target.value as RatingSort)}>
-          <option value="date">Plus récents</option>
-          <option value="rating">Mieux notés</option>
-          <option value="title">Titre</option>
-        </select></label>
-      </div>
       <p className="count">{shown.length} titre{shown.length > 1 ? 's' : ''}</p>
       {shown.length === 0 && <p className="note">Aucun titre ne correspond. Élargis les filtres.</p>}
       <ul className="grid">
