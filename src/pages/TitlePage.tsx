@@ -5,6 +5,7 @@ import { Poster } from '../components/Poster'
 import { RatingBar } from '../components/RatingBar'
 import { Loading, SheetSkeleton } from '../components/Skeletons'
 import { neighbours, titlePath } from '../lib/browse'
+import { loadSkipped, saveSkipped } from '../lib/deck'
 import { duration, typeLabel } from '../lib/labels'
 import { addPublicRating, deleteRating, ratingId, saveRating, useRatings } from '../lib/ratings'
 import { addToWatchlist, removeFromWatchlist, useWatchlist } from '../lib/watchlist'
@@ -26,7 +27,7 @@ export function TitlePage() {
   const [t, setT] = useState<TitleDetails | null>(null)
   const [error, setError] = useState(false)
   const [note, setNote] = useState<number | null>(null)
-  const [status, setStatus] = useState<'idle' | 'saving' | 'saved' | 'removed' | 'failed'>('idle')
+  const [status, setStatus] = useState<'idle' | 'saving' | 'saved' | 'skipped' | 'failed'>('idle')
   const [removed, setRemoved] = useState<number | null>(null)
 
 
@@ -44,18 +45,30 @@ export function TitlePage() {
   if (error) return <p className="note error">Impossible de charger ce titre. Vérifie ta connexion et réessaie.</p>
   if (!t) return <Loading><SheetSkeleton /></Loading>
 
+  // Same three buttons as Noter: Pas vu / Valider / À voir
   const save = () => {
     setStatus('saving')
-    return saveRating(uid, t, note!)
-      .then(() => (toWatch ? removeFromWatchlist(uid, key) : undefined)) // seen now, so no longer "to watch"
-      .then(() => setStatus('saved'), () => setStatus('failed'))
+    saveRating(uid, t, note!).then(() => {
+      setStatus('saved')
+      if (toWatch) removeFromWatchlist(uid, key).catch(() => {}) // seen now, so no longer "to watch"
+    }, () => setStatus('failed'))
   }
-  const toggleWatch = () => (toWatch ? removeFromWatchlist(uid, key) : addToWatchlist(uid, t)).catch(() => setStatus('failed'))
-  const remove = () => {
-    const old = existing!.rating
-    deleteRating(uid, key).then(() => { setRemoved(old); setNote(null); setStatus('removed') }, () => setStatus('failed'))
+  const toggleWatch = () => (toWatch ? removeFromWatchlist(uid, key) : addToWatchlist(uid, t)).then(() => setStatus('idle'), () => setStatus('failed'))
+  // Not seen: drop the note if there is one, and keep the title out of Noter
+  const notSeen = () => {
+    const skipped = loadSkipped(uid)
+    saveSkipped(uid, skipped.add(key))
+    if (!existing) return setStatus('skipped')
+    const old = existing.rating
+    deleteRating(uid, key).then(() => { setRemoved(old); setNote(null); setStatus('skipped') }, () => setStatus('failed'))
   }
-  const undoRemove = () => saveRating(uid, t, removed!).then(() => { setNote(removed); setStatus('saved') }, () => setStatus('failed'))
+  const undoNotSeen = () => {
+    const skipped = loadSkipped(uid)
+    skipped.delete(key)
+    saveSkipped(uid, skipped)
+    if (removed === null) return setStatus('idle')
+    saveRating(uid, t, removed).then(() => { setNote(removed); setRemoved(null); setStatus('idle') }, () => setStatus('failed'))
+  }
   const facts = [
     typeLabel(t.type),
     t.year,
@@ -105,7 +118,7 @@ export function TitlePage() {
             </p>
           )}
           {t.trailer && (
-            <button type="button" className="play" onClick={() => { setPlaying(true); trailer.current?.showModal?.() }}>
+            <button type="button" className="play" onClick={() => { setPlaying(true); openFull(trailer.current) }}>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5z" /></svg>
               Bande-annonce
             </button>
@@ -113,20 +126,23 @@ export function TitlePage() {
         </div>
       </div>
       <div className="panel">
-        <RatingBar label={existing ? 'Ta note' : 'Donne ta note'} value={note} onChange={(n) => { setNote(n); setStatus('idle') }} />
+        <RatingBar label="Ta note" value={note} onChange={(n) => { setNote(n); setStatus('idle') }} />
         {t.voteAverage ? <PublicRating average={t.voteAverage} mine={existing?.rating ?? null} /> : null}
-        <div className="actions">
-          <button className="primary" disabled={note === null || note === existing?.rating || status === 'saving'} onClick={save}>
-            {status === 'saving' ? 'Enregistrement…' : existing ? 'Modifier la note' : 'Enregistrer la note'}
+        <div className="actions deck-actions">
+          <button type="button" onClick={notSeen} disabled={status === 'saving'}>Pas vu</button>
+          <button type="button" className="primary" onClick={save} disabled={note === null || note === existing?.rating || status === 'saving'}>
+            {status === 'saving' ? '…' : note ? `Valider ${note}` : 'Valider'}
           </button>
-          {existing && <button onClick={remove}>Retirer la note</button>}
-          {!existing && <button aria-pressed={toWatch} onClick={toggleWatch}>{toWatch ? 'Retirer de À voir' : 'Ajouter à À voir'}</button>}
+          <button type="button" className="watch" aria-pressed={toWatch} onClick={toggleWatch} disabled={status === 'saving'}>
+            {toWatch && <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10" /></svg>}
+            À voir
+          </button>
         </div>
-        {status === 'saved' && <p className="note ok" role="status">Note enregistrée.</p>}
-        {status === 'removed' && (
-          <p className="undo" role="status">Note retirée.<button type="button" onClick={undoRemove}>Annuler</button></p>
-        )}
-        {status === 'failed' && <p className="note error" role="alert">La modification n'a pas été enregistrée. Vérifie ta connexion et réessaie.</p>}
+        {status === 'failed' && <p className="note error" role="alert">Ce n'est pas enregistré. Vérifie ta connexion et réessaie.</p>}
+      </div>
+      <div className="toast" role="status">
+        {status === 'saved' && <p className="undo">Noté {existing?.rating ?? note}/10.</p>}
+        {status === 'skipped' && <p className="undo">« {t.title} » : pas vu.<button type="button" onClick={undoNotSeen}>Annuler</button></p>}
       </div>
       {t.overview && <p className="overview">{t.overview}</p>}
       {t.cast.length > 0 && (
@@ -136,7 +152,7 @@ export function TitlePage() {
         </>
       )}
       {t.trailer && (
-        <dialog ref={trailer} className="lightbox" aria-label={`Bande-annonce de ${t.title}`} onClose={() => setPlaying(false)} onClick={() => trailer.current?.close()}>
+        <dialog ref={trailer} className="lightbox player" aria-label={`Bande-annonce de ${t.title}`} onClose={() => { setPlaying(false); leaveFull() }} onClick={() => trailer.current?.close()}>
           {playing && (
             <iframe
               className="trailer"
@@ -157,6 +173,20 @@ export function TitlePage() {
       )}
     </article>
   )
+}
+
+/** Trailer on the whole screen, turned to landscape where the phone allows it (Android). Elsewhere (iPhone) CSS turns the video. */
+function openFull(d: HTMLDialogElement | null) {
+  if (!d) return
+  d.showModal?.()
+  const sideways = () => (screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> })?.lock?.('landscape').catch(() => {})
+  // Leaving full screen with the phone's back gesture closes the trailer too
+  const onExit = () => { if (!document.fullscreenElement) { d.close(); document.removeEventListener('fullscreenchange', onExit) } }
+  d.requestFullscreen?.()?.then(() => { sideways(); document.addEventListener('fullscreenchange', onExit) }, () => {})
+}
+function leaveFull() {
+  screen.orientation?.unlock?.()
+  if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {})
 }
 
 /** Audience rating next to yours, and how far apart you are. */
