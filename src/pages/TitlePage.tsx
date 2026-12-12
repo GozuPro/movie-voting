@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type TouchEvent } from 'react'
-import { Link, useLocation, useNavigate, useParams } from 'react-router'
+import { useLocation, useNavigate, useParams } from 'react-router'
 import { useSession } from '../auth/session'
 import { Poster } from '../components/Poster'
 import { RatingBar } from '../components/RatingBar'
+import { TitleAbout } from '../components/TitleAbout'
 import { Trailer } from '../components/Trailer'
 import { Loading, SheetSkeleton } from '../components/Skeletons'
 import { neighbours, titlePath } from '../lib/browse'
@@ -106,12 +107,6 @@ export function TitlePage() {
         <div>
           <h1>{t.title}</h1>
           <p className="facts">{facts.join(' / ')}</p>
-          {t.crew.length > 0 && (
-            <p className="facts">
-              {t.type === 'movie' ? 'Réalisation' : 'Création'} :{' '}
-              {t.crew.map((p, i) => <span key={p.id}>{i > 0 && ', '}<Link to={`/personne/${p.id}`}>{p.name}</Link></span>)}
-            </p>
-          )}
           {t.trailer && <Trailer youtubeKey={t.trailer} title={t.title} />}
         </div>
       </div>
@@ -134,13 +129,7 @@ export function TitlePage() {
         {status === 'saved' && <p className="undo">Noté {existing?.rating ?? note}/10.</p>}
         {status === 'skipped' && <p className="undo">« {t.title} » passé.<button type="button" onClick={undoNotSeen}>Annuler</button></p>}
       </div>
-      {t.overview && <p className="overview">{t.overview}</p>}
-      {t.cast.length > 0 && (
-        <>
-          <h2>Casting</h2>
-          <ul className="row cast">{t.cast.map((p) => <CastItem key={p.id} p={p} />)}</ul>
-        </>
-      )}
+      <TitleAbout t={t} />
       {t.posterPath && (
         <dialog ref={lightbox} className="lightbox" aria-label={`Affiche de ${t.title}`} onClick={() => lightbox.current?.close()}>
           <img src={posterUrl(t.posterPath, 'w780')!} alt={`Affiche de ${t.title}`} />
@@ -161,19 +150,6 @@ function PublicRating({ average, mine }: { average: number; mine: number | null 
       {gap >= 2 && <span> : tu es plus généreux de {gap} points</span>}
       {gap <= -2 && <span> : tu es plus sévère de {-gap} points</span>}
     </p>
-  )
-}
-
-function CastItem({ p }: { p: Person }) {
-  const photo = photoUrl(p.photoPath)
-  return (
-    <li>
-      <Link to={`/personne/${p.id}`}>
-        {photo ? <img className="face" src={photo} alt="" loading="lazy" /> : <span className="face empty" aria-hidden="true">{p.name.slice(0, 1)}</span>}
-        <span className="grid-title">{p.name}</span>
-        {p.role && <small className="row-caption">{p.role}</small>}
-      </Link>
-    </li>
   )
 }
 

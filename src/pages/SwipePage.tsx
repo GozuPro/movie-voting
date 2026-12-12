@@ -4,6 +4,7 @@ import { useSession } from '../auth/session'
 import { Poster } from '../components/Poster'
 import { RatingBar } from '../components/RatingBar'
 import { SearchTitles } from '../components/SearchTitles'
+import { TitleAbout } from '../components/TitleAbout'
 import { Trailer } from '../components/Trailer'
 import { CardSkeleton, Loading } from '../components/Skeletons'
 import { buildDeck } from '../lib/deck'
@@ -166,7 +167,7 @@ export function SwipeDeck({ uid, ratings, watchlist, skipped }: { uid: string; r
         </div>
         {failed && <p className="note error" role="alert">Ce n'est pas enregistré. Vérifie ta connexion et réessaie.</p>}
       </div>
-      {info?.overview && <p className="overview deck-overview">{info.overview}</p>}
+      {info && <div className="deck-about"><TitleAbout t={info} /></div>}
       <div className="toast" role="status">
         {last && <p className="undo">{lastText}<button type="button" onClick={undo} disabled={busy}>Annuler</button></p>}
       </div>
