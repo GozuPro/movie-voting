@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { useSession } from '../auth/session'
+import { SearchTitles } from '../components/SearchTitles'
+import { Loading, RowSkeleton } from '../components/Skeletons'
 import { TitleRow } from '../components/TitleRow'
 import { YearPicker } from '../components/YearPicker'
 import type { Rating } from '../lib/filter'
@@ -48,7 +50,7 @@ export function Discover({ ratings, watchlist }: { ratings: Rating[]; watchlist:
           {topError ? (
             <p className="note error">Les titres de {year} n'ont pas pu être chargés. Vérifie ta connexion et réessaie.</p>
           ) : top === null ? (
-            <p className="note" aria-busy="true">Chargement…</p>
+            <Loading><RowSkeleton /></Loading>
           ) : (
             <TitleRow titles={top} />
           )}
@@ -64,6 +66,8 @@ export function Discover({ ratings, watchlist }: { ratings: Rating[]; watchlist:
         </p>
       ) : liked === 0 ? (
         <p className="note">Les recommandations partent des titres que tu notes 8 ou plus. Note un titre que tu as adoré.</p>
+      ) : forYou.length === 0 && trending === null && !error ? (
+        <Loading><RowSkeleton /></Loading>
       ) : (
         <TitleRow titles={forYou} caption={(t) => `Parce que tu as aimé ${(t as Recommendation).because}`} />
       )}
@@ -79,7 +83,7 @@ export function Discover({ ratings, watchlist }: { ratings: Rating[]; watchlist:
 
       {(!year || trendShown.length > 0) && <h2>Tendances de la semaine</h2>}
       {trending === null && !error && !year ? (
-        <p className="note" aria-busy="true">Chargement…</p>
+        <Loading><RowSkeleton /></Loading>
       ) : (
         trendShown.length > 0 && <TitleRow titles={trendShown} />
       )}
@@ -93,8 +97,14 @@ export function DiscoverPage() {
   const watchlist = useWatchlist(uid)
   return (
     <section className="discover">
-      <h1>Découvrir</h1>
-      {ratings === null || watchlist === null ? <p className="note" aria-busy="true">Chargement…</p> : <Discover ratings={ratings} watchlist={watchlist} />}
+      <h1 className="brand"><img src={`${import.meta.env.BASE_URL}icon.svg`} alt="" width="36" height="36" />Découvrir</h1>
+      <SearchTitles>
+        {ratings === null || watchlist === null ? (
+          <Loading>{['Pour toi', 'À voir', 'Tendances de la semaine'].map((h) => <div key={h}><h2>{h}</h2><RowSkeleton /></div>)}</Loading>
+        ) : (
+          <Discover ratings={ratings} watchlist={watchlist} />
+        )}
+      </SearchTitles>
     </section>
   )
 }

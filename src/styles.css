@@ -287,3 +287,17 @@ button.link { background: none; border: 0; color: var(--accent); font-weight: 70
 a.button { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; border-radius: 999px; padding: 0.7rem 1.2rem; min-height: 44px; font-weight: 600; border: 1px solid var(--line); background: var(--surface); color: inherit; }
 a.button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .more { display: block; margin: 1.5rem auto 0; }
+
+/* Loading placeholders */
+.skel { display: block; border-radius: 10px; background: color-mix(in srgb, var(--ink) 9%, transparent); animation: skel 1.4s ease-in-out infinite; }
+.skel.line { height: 0.8rem; width: 80%; margin-top: 0.5rem; }
+.skel.title { height: 1.9rem; width: 70%; }
+.skel.poster.lg { width: 140px; flex: none; }
+.skel-lines { flex: 1; display: grid; gap: 0.5rem; }
+.panel-skel { height: 220px; border-radius: 22px; margin-top: 1rem; }
+.deck-line { height: 3.25rem; margin-bottom: 0.75rem; border-radius: 14px; }
+.swipe-skel { height: 38dvh; border-radius: 22px; }
+.skel-row { overflow: hidden; }
+@keyframes skel { 50% { opacity: 0.55; } }
+@media (prefers-reduced-motion: reduce) { .skel { animation: none; } }
+.swipe .search { margin-bottom: 1rem; }

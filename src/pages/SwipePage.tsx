@@ -3,6 +3,8 @@ import { Link } from 'react-router'
 import { useSession } from '../auth/session'
 import { Poster } from '../components/Poster'
 import { RatingBar } from '../components/RatingBar'
+import { SearchTitles } from '../components/SearchTitles'
+import { CardSkeleton, Loading } from '../components/Skeletons'
 import { buildDeck, loadSkipped, saveSkipped } from '../lib/deck'
 import type { Rating } from '../lib/filter'
 import { typeLabel } from '../lib/labels'
@@ -104,13 +106,13 @@ export function SwipeDeck({ uid, ratings, watchlist }: { uid: string; ratings: R
         <h2>Session terminée</h2>
         <p>{rated} note{rated > 1 ? 's' : ''} ajoutée{rated > 1 ? 's' : ''}, {added} titre{added > 1 ? 's' : ''} mis dans À voir.</p>
         <div className="actions">
-          <Link className="button primary" to="/noter">Retour à Noter</Link>
-          <button type="button" onClick={() => setEnded(false)}>Continuer</button>
+          <button type="button" className="primary" onClick={() => setEnded(false)}>Continuer</button>
+          <Link className="button" to="/">Aller à Découvrir</Link>
         </div>
       </div>
     )
   if (error && !card) return <p className="note error">Les titres n'ont pas pu être chargés. Vérifie ta connexion et réessaie.</p>
-  if (!card) return loading ? <p className="note" aria-busy="true">Je prépare les cartes…</p> : <p className="note">Plus de titres à proposer pour l'instant. Reviens plus tard !</p>
+  if (!card) return loading ? <Loading><CardSkeleton /></Loading> : <p className="note">Plus de titres à proposer pour l'instant. Reviens plus tard !</p>
 
   return (
     <div className="deck">
@@ -165,8 +167,10 @@ export function SwipePage() {
   const watchlist = useWatchlist(uid)
   return (
     <section className="swipe">
-      <h1 className="swipe-title">Noter en rafale</h1>
-      {ratings === null || watchlist === null ? <p className="note" aria-busy="true">Chargement…</p> : <SwipeDeck uid={uid} ratings={ratings} watchlist={watchlist} />}
+      <h1 className="swipe-title">Noter</h1>
+      <SearchTitles>
+        {ratings === null || watchlist === null ? <Loading><CardSkeleton /></Loading> : <SwipeDeck uid={uid} ratings={ratings} watchlist={watchlist} />}
+      </SearchTitles>
     </section>
   )
 }

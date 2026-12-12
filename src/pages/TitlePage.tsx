@@ -3,6 +3,7 @@ import { useLocation, useNavigate, useParams } from 'react-router'
 import { useSession } from '../auth/session'
 import { Poster } from '../components/Poster'
 import { RatingBar } from '../components/RatingBar'
+import { Loading, SheetSkeleton } from '../components/Skeletons'
 import { neighbours, titlePath } from '../lib/browse'
 import { duration, typeLabel } from '../lib/labels'
 import { deleteRating, ratingId, saveRating, useRatings } from '../lib/ratings'
@@ -40,7 +41,7 @@ export function TitlePage() {
   useEffect(() => { if (existing) setNote((n) => n ?? existing.rating) }, [existing])
 
   if (error) return <p className="note error">Impossible de charger ce titre. Vérifie ta connexion et réessaie.</p>
-  if (!t) return <p className="note" aria-busy="true">Chargement…</p>
+  if (!t) return <Loading><SheetSkeleton /></Loading>
 
   const save = () => {
     setStatus('saving')
@@ -72,7 +73,7 @@ export function TitlePage() {
     const p = e.changedTouches[0]
     if (!s || !p) return
     const dx = p.clientX - s.x
-    if (Math.abs(dx) > 60 && Math.abs(dx) > 1.5 * Math.abs(p.clientY - s.y)) go(dx < 0 ? next : prev)
+    if (Math.abs(dx) > 50 && Math.abs(dx) > 1.2 * Math.abs(p.clientY - s.y)) go(dx < 0 ? next : prev)
   }
 
   return (
