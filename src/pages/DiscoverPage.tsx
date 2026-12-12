@@ -11,10 +11,15 @@ import { ratingId, useRatings } from '../lib/ratings'
 import { MIN_RATINGS, pickSeeds, type Recommendation } from '../lib/recommend'
 import { getTopOfYear, type Title } from '../lib/tmdb'
 import { useForYou } from '../lib/useForYou'
+import { useReleases } from '../lib/useReleases'
 import { useWatchlist, type WatchItem } from '../lib/watchlist'
 
 export function Discover({ ratings, watchlist }: { ratings: Rating[]; watchlist: WatchItem[] }) {
   const { forYou, trending, error } = useForYou(ratings, watchlist)
+  const releases = useReleases(watchlist)
+  // Titles just out come first in À voir
+  const list = useMemo(() => [...watchlist].sort((a, b) => Number(!!releases.get(ratingId(b))?.isNew) - Number(!!releases.get(ratingId(a))?.isNew)), [watchlist, releases])
+  const releaseCaption = (t: Title) => releases.get(ratingId(t))?.label ?? ''
   const [year, setYear] = useState(0)
   const [top, setTop] = useState<Title[] | null>(null)
   const [topError, setTopError] = useState(false)
@@ -36,7 +41,7 @@ export function Discover({ ratings, watchlist }: { ratings: Rating[]; watchlist:
   const missing = MIN_RATINGS - ratings.length
   const liked = pickSeeds(ratings).length
   const forYouShown = ofYear(forYou)
-  const listShown = ofYear(watchlist)
+  const listShown = ofYear(list)
   const trendShown = ofYear((trending ?? []).filter((t) => !seen.has(ratingId(t))))
 
   return (
@@ -74,11 +79,11 @@ export function Discover({ ratings, watchlist }: { ratings: Rating[]; watchlist:
 
       {(!year || listShown.length > 0) && <h2>À voir</h2>}
       {year ? (
-        listShown.length > 0 && <TitleRow titles={listShown} />
+        listShown.length > 0 && <TitleRow titles={listShown} caption={releaseCaption} />
       ) : watchlist.length === 0 ? (
         <p className="note">Ta liste est vide. Ouvre un titre qui te tente et touche « Ajouter à À voir ».</p>
       ) : (
-        <TitleRow titles={watchlist} />
+        <TitleRow titles={list} caption={releaseCaption} />
       )}
 
       {(!year || trendShown.length > 0) && <h2>Tendances de la semaine</h2>}

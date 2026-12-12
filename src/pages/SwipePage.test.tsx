@@ -14,7 +14,7 @@ afterEach(() => { vi.clearAllMocks(); localStorage.clear() })
 
 function setup() {
   vi.spyOn(tmdb, 'getPopular').mockImplementation(async (type, page) => (page === 1 ? (type === 'movie' ? [t('movie', 1), t('movie', 2)] : [t('tv', 3)]) : []))
-  vi.spyOn(tmdb, 'getTitleDetails').mockImplementation(async (type, id) => ({ ...t(type, id), genres: [], overview: '', people: [], runtime: null, seasons: null }))
+  vi.spyOn(tmdb, 'getTitleDetails').mockImplementation(async (type, id) => ({ ...t(type, id), genres: [], overview: '', people: [], crew: [], cast: [], trailer: null, releaseDate: null, nextEpisode: null, runtime: null, seasons: null }))
   render(<MemoryRouter><SwipeDeck uid="u" ratings={[]} watchlist={[]} /></MemoryRouter>)
 }
 

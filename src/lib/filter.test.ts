@@ -27,3 +27,13 @@ test('does not mutate input', () => {
   filterRatings(list, {}, 'title')
   expect(titles(list)).toEqual(['Amélie', 'Inception', 'Dark'])
 })
+
+test('against the grain: biggest gap with the audience first', () => {
+  const base = { type: 'movie' as const, year: 2000, posterPath: null, genreIds: [], genres: [], ratedAt: 1 }
+  const list = [
+    { ...base, tmdbId: 1, title: 'A', rating: 8, voteAverage: 7.5 },
+    { ...base, tmdbId: 2, title: 'B', rating: 3, voteAverage: 8.1 },
+    { ...base, tmdbId: 3, title: 'C', rating: 9 },
+  ]
+  expect(filterRatings(list, {}, 'gap').map((r) => r.title)).toEqual(['B', 'A', 'C'])
+})

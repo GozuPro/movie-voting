@@ -8,14 +8,18 @@ export const ratingId = (t: Pick<Title, 'type' | 'tmdbId'>) => `${t.type}-${t.tm
 
 export function toRating(t: TitleDetails, rating: number, now = Date.now()): Rating {
   if (!Number.isInteger(rating) || rating < 1 || rating > 10) throw new Error('La note doit être un entier de 1 à 10')
-  const { type, tmdbId, title, year, posterPath, genreIds, genres } = t
-  return { type, tmdbId, title, year, posterPath, genreIds, genres, rating, ratedAt: now }
+  const { type, tmdbId, title, year, posterPath, genreIds, genres, voteAverage, voteCount } = t
+  return { type, tmdbId, title, year, posterPath, genreIds, genres, rating, ratedAt: now, ...(voteAverage != null && { voteAverage, voteCount }) }
 }
 
 const ratingsCol = (uid: string) => collection(db, 'users', uid, 'ratings')
 
 export const saveRating = (uid: string, t: TitleDetails, rating: number) =>
   setDoc(doc(ratingsCol(uid), ratingId(t)), toRating(t, rating))
+
+/** Adds the audience rating to a note saved before it was kept. */
+export const addPublicRating = (uid: string, t: TitleDetails) =>
+  setDoc(doc(ratingsCol(uid), ratingId(t)), { voteAverage: t.voteAverage, voteCount: t.voteCount }, { merge: true })
 
 export const deleteRating = (uid: string, id: string) => deleteDoc(doc(ratingsCol(uid), id))
 

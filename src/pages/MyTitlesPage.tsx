@@ -47,7 +47,7 @@ export function MyTitles({ ratings }: { ratings: Rating[] }) {
           <button key={v} type="button" className="chip" aria-pressed={type === v} onClick={() => setType(v)}>{label}</button>
         ))}
         <span className="chip-sep" aria-hidden="true" />
-        {([['date', 'Récents'], ['rating', 'Mieux notés'], ['title', 'A à Z']] as const).map(([v, label]) => (
+        {([['date', 'Récents'], ['rating', 'Mieux notés'], ['gap', 'À contre-courant'], ['title', 'A à Z']] as const).map(([v, label]) => (
           <button key={v} type="button" className="chip" aria-pressed={sort === v} onClick={() => setSort(v)}>{label}</button>
         ))}
       </div>
@@ -61,6 +61,7 @@ export function MyTitles({ ratings }: { ratings: Rating[] }) {
               <Poster path={r.posterPath} title={r.title} />
               <span className="badge">{r.rating}</span>
               <span className="grid-title">{r.title}</span>
+              {sort === 'gap' && r.voteAverage ? <small className="row-caption">Public {r.voteAverage.toLocaleString('fr-FR', { maximumFractionDigits: 1, minimumFractionDigits: 1 })}</small> : null}
             </Link>
           </li>
         ))}
