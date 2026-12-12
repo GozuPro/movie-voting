@@ -13,7 +13,7 @@ afterEach(() => vi.restoreAllMocks())
 
 test('under 5 ratings, asks for more and hides already rated trending titles', async () => {
   vi.spyOn(tmdb, 'getTrending').mockResolvedValue([t(1), t(99)])
-  render(<MemoryRouter><Discover ratings={[rated(1, 9), rated(2, 5)]} watchlist={[]} /></MemoryRouter>)
+  render(<MemoryRouter><Discover ratings={[rated(1, 9), rated(2, 5)]} watchlist={[]} skipped={new Set()} /></MemoryRouter>)
   expect(screen.getByText(/Note encore 3 titres/)).toBeInTheDocument()
   expect(await screen.findByText('Reco 99')).toBeInTheDocument()
   expect(screen.queryByText('Reco 1')).toBeNull()
@@ -22,14 +22,14 @@ test('under 5 ratings, asks for more and hides already rated trending titles', a
 test('with 5 ratings, shows recommendations with the reason', async () => {
   vi.spyOn(tmdb, 'getTrending').mockResolvedValue([])
   vi.spyOn(tmdb, 'getRecommendations').mockResolvedValue([t(50)])
-  render(<MemoryRouter><Discover ratings={[rated(1, 9), rated(2, 5), rated(3, 6), rated(4, 7), rated(5, 6)]} watchlist={[]} /></MemoryRouter>)
+  render(<MemoryRouter><Discover ratings={[rated(1, 9), rated(2, 5), rated(3, 6), rated(4, 7), rated(5, 6)]} watchlist={[]} skipped={new Set()} /></MemoryRouter>)
   expect(await screen.findByText('Parce que tu as aimé Film 1')).toBeInTheDocument()
 })
 
 test('choosing a year shows the most watched titles of that year', async () => {
   vi.spyOn(tmdb, 'getTrending').mockResolvedValue([])
   const top = vi.spyOn(tmdb, 'getTopOfYear').mockImplementation(async (type) => (type === 'movie' ? [{ ...t(70), year: 2025 }] : []))
-  render(<MemoryRouter><Discover ratings={[]} watchlist={[]} /></MemoryRouter>)
+  render(<MemoryRouter><Discover ratings={[]} watchlist={[]} skipped={new Set()} /></MemoryRouter>)
   const thisYear = new Date().getFullYear()
   expect(screen.getByRole('button', { name: String(thisYear) })).toBeInTheDocument()
   expect(screen.getByRole('button', { name: String(thisYear - 9) })).toBeInTheDocument()
@@ -37,4 +37,14 @@ test('choosing a year shows the most watched titles of that year', async () => {
   expect(await screen.findByRole('heading', { name: `Les plus vus de ${thisYear - 1}` })).toBeInTheDocument()
   expect(await screen.findByText('Reco 70')).toBeInTheDocument()
   expect(top).toHaveBeenCalledWith('movie', thisYear - 1)
+})
+
+test('skipped titles are never suggested again', async () => {
+  vi.spyOn(tmdb, 'getTrending').mockResolvedValue([t(98), t(99)])
+  vi.spyOn(tmdb, 'getRecommendations').mockResolvedValue([t(50), t(51)])
+  render(<MemoryRouter><Discover ratings={[rated(1, 9), rated(2, 5), rated(3, 6), rated(4, 7), rated(5, 6)]} watchlist={[]} skipped={new Set(['movie-99', 'movie-51'])} /></MemoryRouter>)
+  expect(await screen.findByText('Reco 98')).toBeInTheDocument()
+  expect(await screen.findByText('Reco 50')).toBeInTheDocument()
+  expect(screen.queryByText('Reco 99')).toBeNull()
+  expect(screen.queryByText('Reco 51')).toBeNull()
 })

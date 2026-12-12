@@ -37,8 +37,7 @@ export function RatingBar({ label, value, onChange }: { label: string; value: nu
       <div className="rating-head">
         <h2 id="rating-label">{label}</h2>
         <output className="rating-digit" aria-live="polite">
-          {value ?? '–'}
-          <span>/10</span>
+          {value !== null && <>{value}<span>/10</span></>}
         </output>
       </div>
       <div

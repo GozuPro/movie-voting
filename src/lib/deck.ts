@@ -15,10 +15,3 @@ export function buildDeck(sources: Title[][], exclude: Set<string>): Title[] {
     }
   return out
 }
-
-/** Titles the member said they have not seen, kept on this device so they do not come back. */
-const key = (uid: string) => `mv-pas-vu-${uid}`
-export const loadSkipped = (uid: string): Set<string> => {
-  try { return new Set(JSON.parse(localStorage.getItem(key(uid)) ?? '[]')) } catch { return new Set() }
-}
-export const saveSkipped = (uid: string, ids: Set<string>) => localStorage.setItem(key(uid), JSON.stringify([...ids].slice(-2000)))

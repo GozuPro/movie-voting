@@ -1,5 +1,5 @@
 import type { Rating } from './filter'
-import { appeal, obscure } from './quality'
+import { appeal, obscure, weightedShuffle } from './quality'
 import { ratingId } from './ratings'
 import type { Title } from './tmdb'
 
@@ -14,6 +14,16 @@ const MAX_SEEDS = 8 // one TMDB call per seed
 /** Liked titles (8+) that seed recommendations, best rated then most recent first. */
 export const pickSeeds = (ratings: Rating[]) =>
   ratings.filter((r) => r.rating >= 8).sort((a, b) => b.rating - a.rating || b.ratedAt - a.ratedAt).slice(0, MAX_SEEDS)
+
+/**
+ * A different handful of liked titles each time (8+, or 7+ when there are few), the best rated more often:
+ * Noter draws new ideas from them on every visit.
+ */
+export function randomSeeds(ratings: Rating[], n: number, rand = Math.random): Rating[] {
+  const liked = ratings.filter((r) => r.rating >= 8)
+  const pool = liked.length >= n ? liked : ratings.filter((r) => r.rating >= 7)
+  return weightedShuffle(pool, (r) => r.rating - 6, rand).slice(0, n)
+}
 
 function dislikedGenres(ratings: Rating[]): Set<number> {
   const sums = new Map<number, { total: number; n: number }>()
