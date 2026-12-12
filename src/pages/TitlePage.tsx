@@ -5,7 +5,7 @@ import { Poster } from '../components/Poster'
 import { RatingBar } from '../components/RatingBar'
 import { Loading, SheetSkeleton } from '../components/Skeletons'
 import { neighbours, titlePath } from '../lib/browse'
-import { loadSkipped, saveSkipped } from '../lib/deck'
+import { skipTitle, unskipTitle } from '../lib/skips'
 import { duration, typeLabel } from '../lib/labels'
 import { addPublicRating, deleteRating, ratingId, saveRating, useRatings } from '../lib/ratings'
 import { addToWatchlist, removeFromWatchlist, useWatchlist } from '../lib/watchlist'
@@ -45,7 +45,7 @@ export function TitlePage() {
   if (error) return <p className="note error">Impossible de charger ce titre. Vérifie ta connexion et réessaie.</p>
   if (!t) return <Loading><SheetSkeleton /></Loading>
 
-  // Same three buttons as Noter: Pas vu / Valider / À voir
+  // Same three buttons as Noter: Skip / Valider / À voir
   const save = () => {
     setStatus('saving')
     saveRating(uid, t, note!).then(() => {
@@ -54,21 +54,17 @@ export function TitlePage() {
     }, () => setStatus('failed'))
   }
   const toggleWatch = () => (toWatch ? removeFromWatchlist(uid, key) : addToWatchlist(uid, t)).then(() => setStatus('idle'), () => setStatus('failed'))
-  // Not seen: drop the note if there is one, and keep the title out of Noter
+  // Skip: never suggested again; a note there was goes away (Annuler brings it back)
   const notSeen = () => {
-    const skipped = loadSkipped(uid)
-    saveSkipped(uid, skipped.add(key))
-    if (!existing) return setStatus('skipped')
-    const old = existing.rating
-    deleteRating(uid, key).then(() => { setRemoved(old); setNote(null); setStatus('skipped') }, () => setStatus('failed'))
+    const old = existing?.rating ?? null
+    skipTitle(uid, key)
+      .then(() => (old !== null ? deleteRating(uid, key) : undefined))
+      .then(() => { setRemoved(old); setNote(null); setStatus('skipped') }, () => setStatus('failed'))
   }
-  const undoNotSeen = () => {
-    const skipped = loadSkipped(uid)
-    skipped.delete(key)
-    saveSkipped(uid, skipped)
-    if (removed === null) return setStatus('idle')
-    saveRating(uid, t, removed).then(() => { setNote(removed); setRemoved(null); setStatus('idle') }, () => setStatus('failed'))
-  }
+  const undoNotSeen = () =>
+    unskipTitle(uid, key)
+      .then(() => (removed !== null ? saveRating(uid, t, removed) : undefined))
+      .then(() => { setNote(removed); setRemoved(null); setStatus('idle') }, () => setStatus('failed'))
   const facts = [
     typeLabel(t.type),
     t.year,
@@ -129,7 +125,7 @@ export function TitlePage() {
         <RatingBar label="Ta note" value={note} onChange={(n) => { setNote(n); setStatus('idle') }} />
         {t.voteAverage ? <PublicRating average={t.voteAverage} mine={existing?.rating ?? null} /> : null}
         <div className="actions deck-actions">
-          <button type="button" onClick={notSeen} disabled={status === 'saving'}>Pas vu</button>
+          <button type="button" onClick={notSeen} disabled={status === 'saving'}>Skip</button>
           <button type="button" className="primary" onClick={save} disabled={note === null || note === existing?.rating || status === 'saving'}>
             {status === 'saving' ? '…' : note ? `Valider ${note}` : 'Valider'}
           </button>
@@ -142,7 +138,7 @@ export function TitlePage() {
       </div>
       <div className="toast" role="status">
         {status === 'saved' && <p className="undo">Noté {existing?.rating ?? note}/10.</p>}
-        {status === 'skipped' && <p className="undo">« {t.title} » : pas vu.<button type="button" onClick={undoNotSeen}>Annuler</button></p>}
+        {status === 'skipped' && <p className="undo">« {t.title} » passé.<button type="button" onClick={undoNotSeen}>Annuler</button></p>}
       </div>
       {t.overview && <p className="overview">{t.overview}</p>}
       {t.cast.length > 0 && (

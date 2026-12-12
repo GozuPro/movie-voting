@@ -12,10 +12,11 @@ import { MIN_RATINGS, pickSeeds, type Recommendation } from '../lib/recommend'
 import { getTopOfYear, type Title } from '../lib/tmdb'
 import { useForYou } from '../lib/useForYou'
 import { useReleases } from '../lib/useReleases'
+import { useSkipped } from '../lib/skips'
 import { useWatchlist, type WatchItem } from '../lib/watchlist'
 
-export function Discover({ ratings, watchlist }: { ratings: Rating[]; watchlist: WatchItem[] }) {
-  const { forYou, trending, error } = useForYou(ratings, watchlist)
+export function Discover({ ratings, watchlist, skipped }: { ratings: Rating[]; watchlist: WatchItem[]; skipped: Set<string> }) {
+  const { forYou, trending, error } = useForYou(ratings, watchlist, skipped)
   const releases = useReleases(watchlist)
   // Titles just out come first in À voir
   const list = useMemo(() => [...watchlist].sort((a, b) => Number(!!releases.get(ratingId(b))?.isNew) - Number(!!releases.get(ratingId(a))?.isNew)), [watchlist, releases])
@@ -23,7 +24,7 @@ export function Discover({ ratings, watchlist }: { ratings: Rating[]; watchlist:
   const [year, setYear] = useState(0)
   const [top, setTop] = useState<Title[] | null>(null)
   const [topError, setTopError] = useState(false)
-  const seen = useMemo(() => new Set([...ratings, ...watchlist].map(ratingId)), [ratings, watchlist])
+  const seen = useMemo(() => new Set([...[...ratings, ...watchlist].map(ratingId), ...skipped]), [ratings, watchlist, skipped])
 
   useEffect(() => {
     if (!year) return
@@ -81,9 +82,10 @@ export function Discover({ ratings, watchlist }: { ratings: Rating[]; watchlist:
       {year ? (
         listShown.length > 0 && <TitleRow titles={listShown} caption={releaseCaption} />
       ) : watchlist.length === 0 ? (
-        <p className="note">Ta liste est vide. Ouvre un titre qui te tente et touche « Ajouter à À voir ».</p>
+        <p className="note">Ta liste est vide. Ouvre un titre qui te tente et touche « À voir ».</p>
       ) : (
-        <TitleRow titles={list} caption={releaseCaption} />
+        // A new order gets a fresh row, so it does not open half-scrolled
+        <TitleRow key={list.map(ratingId).join()} titles={list} caption={releaseCaption} />
       )}
 
       {(!year || trendShown.length > 0) && <h2>Tendances de la semaine</h2>}
@@ -100,14 +102,15 @@ export function DiscoverPage() {
   const uid = useSession().user!.uid
   const ratings = useRatings(uid)
   const watchlist = useWatchlist(uid)
+  const skipped = useSkipped(uid)
   return (
     <section className="discover">
       <h1>Découvrir</h1>
       <SearchTitles>
-        {ratings === null || watchlist === null ? (
+        {ratings === null || watchlist === null || skipped === null ? (
           <Loading>{['Pour toi', 'À voir', 'Tendances de la semaine'].map((h) => <div key={h}><h2>{h}</h2><RowSkeleton /></div>)}</Loading>
         ) : (
-          <Discover ratings={ratings} watchlist={watchlist} />
+          <Discover ratings={ratings} watchlist={watchlist} skipped={skipped} />
         )}
       </SearchTitles>
     </section>

@@ -5,25 +5,30 @@ import { Poster } from '../components/Poster'
 import { RatingBar } from '../components/RatingBar'
 import { SearchTitles } from '../components/SearchTitles'
 import { CardSkeleton, Loading } from '../components/Skeletons'
-import { buildDeck, loadSkipped, saveSkipped } from '../lib/deck'
+import { buildDeck } from '../lib/deck'
 import type { Rating } from '../lib/filter'
 import { typeLabel } from '../lib/labels'
 import { deleteRating, ratingId, saveRating, useRatings } from '../lib/ratings'
-import { getPopular, getTitleDetails, posterUrl, type Title } from '../lib/tmdb'
+import { appeal, weightedShuffle } from '../lib/quality'
+import { randomSeeds, recommend } from '../lib/recommend'
+import { skipTitle, unskipTitle, useSkipped } from '../lib/skips'
+import { getPopular, getRecommendations, getTitleDetails, posterUrl, type Title } from '../lib/tmdb'
 import { addToWatchlist, removeFromWatchlist, useWatchlist, type WatchItem } from '../lib/watchlist'
 
-const MAX_PAGES = 25
+const MAX_ROUNDS = 15
+const SEEDS_PER_ROUND = 4 // liked titles asked for recommendations each round
+const POPULAR_PAGES = 20 // well-known titles are drawn from TMDB's 20 most-voted pages, in random order
 const THROW = 100 // px of horizontal drag that sends the card away
 
-export function SwipeDeck({ uid, ratings, watchlist }: { uid: string; ratings: Rating[]; watchlist: WatchItem[] }) {
-  const [movies, setMovies] = useState<Title[]>([])
-  const [series, setSeries] = useState<Title[]>([])
-  // Start where the last session stopped: earlier pages hold only titles already dealt with
-  const pageKey = `mv-noter-page-${uid}`
-  const [page, setPage] = useState(() => Math.min(MAX_PAGES, Number(localStorage.getItem(pageKey)) || 1))
+export function SwipeDeck({ uid, ratings, watchlist, skipped }: { uid: string; ratings: Rating[]; watchlist: WatchItem[]; skipped: Set<string> }) {
+  // Two piles that grow round by round: ideas drawn from titles you liked, and well-known titles
+  const [forYou, setForYou] = useState<Title[]>([])
+  const [known, setKnown] = useState<Title[]>([])
+  const [round, setRound] = useState(0)
+  const pages = useMemo(() => weightedShuffle(Array.from({ length: POPULAR_PAGES }, (_, i) => i + 1), () => 1), [])
+  const usedSeeds = useRef(new Set<string>())
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
-  const [skipped, setSkipped] = useState(() => loadSkipped(uid))
   const [done, setDone] = useState<string[]>([])
   const [rated, setRated] = useState(0)
   const [added, setAdded] = useState(0)
@@ -37,20 +42,33 @@ export function SwipeDeck({ uid, ratings, watchlist }: { uid: string; ratings: R
   useEffect(() => {
     let live = true
     setLoading(true)
-    Promise.all([getPopular('movie', page), getPopular('tv', page)]).then(
-      ([m, s]) => { if (live) { setMovies((p) => [...p, ...m]); setSeries((p) => [...p, ...s]); setLoading(false); localStorage.setItem(pageKey, String(page)) } },
+    const seeds = randomSeeds(ratings.filter((r) => !usedSeeds.current.has(ratingId(r))), SEEDS_PER_ROUND)
+    seeds.forEach((s) => usedSeeds.current.add(ratingId(s)))
+    const page = pages[round % pages.length]
+    Promise.all([
+      Promise.all(seeds.map((s) => getRecommendations(s.type, s.tmdbId).then((r) => [ratingId(s), r] as const, () => [ratingId(s), [] as Title[]] as const))),
+      getPopular('movie', page),
+      getPopular('tv', page),
+    ]).then(
+      ([pairs, m, s]) => {
+        if (!live) return
+        const ideas = recommend(ratings, new Map(pairs), new Set())
+        setForYou((p) => [...p, ...weightedShuffle(ideas, (t) => t.score)])
+        setKnown((p) => [...p, ...buildDeck([weightedShuffle(m, appeal), weightedShuffle(s, appeal)], new Set())]) // films and series in turn
+        setLoading(false)
+      },
       () => { if (live) { setError(true); setLoading(false) } },
     )
     return () => { live = false }
-  }, [page])
+  }, [round]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const deck = useMemo(
-    () => buildDeck([movies, series], new Set([...ratings.map(ratingId), ...watchlist.map(ratingId), ...skipped, ...done])),
-    [movies, series, ratings, watchlist, skipped, done],
+    () => buildDeck([forYou, known], new Set([...ratings.map(ratingId), ...watchlist.map(ratingId), ...skipped, ...done])),
+    [forYou, known, ratings, watchlist, skipped, done],
   )
   useEffect(() => {
-    if (!loading && !error && deck.length < 4 && page < MAX_PAGES) setPage((p) => p + 1)
-  }, [loading, error, deck.length, page])
+    if (!loading && !error && deck.length < 4 && round < MAX_ROUNDS - 1) setRound((r) => r + 1)
+  }, [loading, error, deck.length, round])
 
   const card = deck[0]
   const next = (id: string) => { setDone((d) => [...d, id]); setNote(null); setDx(0); setFailed(false) }
@@ -58,16 +76,9 @@ export function SwipeDeck({ uid, ratings, watchlist }: { uid: string; ratings: R
     setBusy(true)
     job.then(() => next(id), () => { setFailed(true); setDx(0) }).finally(() => setBusy(false))
   }
-  const setSkip = (id: string, on: boolean) => {
-    const ids = new Set(skipped)
-    if (on) ids.add(id)
-    else ids.delete(id)
-    setSkipped(ids)
-    saveSkipped(uid, ids)
-  }
   const notSeen = () => {
     if (!card) return
-    setSkip(ratingId(card), true)
+    skipTitle(uid, ratingId(card)).catch(() => setFailed(true))
     setLast({ kind: 'skip', card })
     next(ratingId(card))
   }
@@ -79,13 +90,13 @@ export function SwipeDeck({ uid, ratings, watchlist }: { uid: string; ratings: R
     if (!last) return
     const id = ratingId(last.card)
     const job =
-      last.kind === 'skip' ? Promise.resolve(setSkip(id, false))
+      last.kind === 'skip' ? unskipTitle(uid, id)
       : last.kind === 'watch' ? removeFromWatchlist(uid, id).then(() => setAdded((n) => n - 1))
       : deleteRating(uid, id).then(() => setRated((n) => n - 1))
     setBusy(true)
     job.then(() => { setDone((d) => d.filter((x) => x !== id)); setLast(null); setNote(last.note ?? null) }, () => setFailed(true)).finally(() => setBusy(false))
   }
-  const lastText = last && (last.kind === 'skip' ? `« ${last.card.title} » : pas vu.` : last.kind === 'watch' ? `« ${last.card.title} » ajouté à À voir.` : `« ${last.card.title} » noté ${last.note}/10.`)
+  const lastText = last && (last.kind === 'skip' ? `« ${last.card.title} » passé.` : last.kind === 'watch' ? `« ${last.card.title} » ajouté à À voir.` : `« ${last.card.title} » noté ${last.note}/10.`)
 
   const onDown = (e: PointerEvent) => {
     if (busy) return
@@ -119,7 +130,7 @@ export function SwipeDeck({ uid, ratings, watchlist }: { uid: string; ratings: R
         ) : (
           <Poster path={null} title={card.title} />
         )}
-        <span className="swipe-hint left" style={{ opacity: Math.min(1, -dx / THROW) }}>Pas vu</span>
+        <span className="swipe-hint left" style={{ opacity: Math.min(1, -dx / THROW) }}>Skip</span>
         <span className="swipe-hint right" style={{ opacity: Math.min(1, dx / THROW) }}>À voir</span>
         <div className="swipe-caption">
           <strong>{card.title}</strong>
@@ -129,7 +140,7 @@ export function SwipeDeck({ uid, ratings, watchlist }: { uid: string; ratings: R
       <div className="panel deck-panel">
         <RatingBar label="Ta note" value={note} onChange={(n) => { setNote(n); setFailed(false) }} />
         <div className="actions deck-actions">
-          <button type="button" onClick={notSeen} disabled={busy}>Pas vu</button>
+          <button type="button" onClick={notSeen} disabled={busy}>Skip</button>
           <button type="button" className="primary" onClick={rate} disabled={!note || busy}>
             {busy ? '…' : note ? `Valider ${note}` : 'Valider'}
           </button>
@@ -148,11 +159,12 @@ export function SwipePage() {
   const uid = useSession().user!.uid
   const ratings = useRatings(uid)
   const watchlist = useWatchlist(uid)
+  const skipped = useSkipped(uid)
   return (
     <section className="swipe">
       <h1>Noter</h1>
       <SearchTitles>
-        {ratings === null || watchlist === null ? <Loading><CardSkeleton /></Loading> : <SwipeDeck uid={uid} ratings={ratings} watchlist={watchlist} />}
+        {ratings === null || watchlist === null || skipped === null ? <Loading><CardSkeleton /></Loading> : <SwipeDeck uid={uid} ratings={ratings} watchlist={watchlist} skipped={skipped} />}
       </SearchTitles>
     </section>
   )

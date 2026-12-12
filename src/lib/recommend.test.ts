@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { Rating } from './filter'
-import { pickSeeds, recommend } from './recommend'
+import { pickSeeds, randomSeeds, recommend } from './recommend'
 import type { Title } from './tmdb'
 
 const rated = (tmdbId: number, title: string, rating: number, genreIds: number[] = [], ratedAt = tmdbId): Rating => ({
@@ -34,4 +34,12 @@ test('genres I rate 4 or less on average are pushed down', () => {
   const liked = rated(1, 'Inception', 9, [878]), hated1 = rated(2, 'H1', 2, [27]), hated2 = rated(3, 'H2', 4, [27])
   const recs = new Map([['movie-1', [cand(500, [27]), cand(600, [878])]]])
   expect(recommend([liked, hated1, hated2], recs, new Set()).map((r) => r.tmdbId)).toEqual([600, 500])
+})
+
+test('random seeds: liked titles only, a different handful from one draw to the next', () => {
+  const r = (tmdbId: number, rating: number) => ({ type: 'movie' as const, tmdbId, title: `F${tmdbId}`, year: 2000, posterPath: null, genreIds: [], genres: [], rating, ratedAt: 0 })
+  const ratings = [r(1, 10), r(2, 9), r(3, 8), r(4, 8), r(5, 8), r(6, 8), r(7, 3)]
+  const draws = new Set(Array.from({ length: 20 }, () => randomSeeds(ratings, 3).map((s) => s.tmdbId).sort().join(',')))
+  expect(draws.size).toBeGreaterThan(1)
+  for (const d of draws) expect(d).not.toContain('7')
 })
