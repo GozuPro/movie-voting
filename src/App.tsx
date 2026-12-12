@@ -1,14 +1,16 @@
-import { useRef, type TouchEvent } from 'react'
+import { lazy, Suspense, useRef, type TouchEvent } from 'react'
 import { HashRouter, NavLink, Route, Routes, useLocation, useNavigate, useParams } from 'react-router'
 import { AuthGate } from './auth/AuthGate'
 import { SessionContext, useFirebaseSession } from './auth/session'
 import { isConfigured } from './lib/firebase'
 import { swipeTab } from './lib/tabs'
-import { AccountPage } from './pages/AccountPage'
 import { DiscoverPage } from './pages/DiscoverPage'
-import { MyTitlesPage } from './pages/MyTitlesPage'
-import { SwipePage } from './pages/SwipePage'
-import { TitlePage } from './pages/TitlePage'
+
+// Pages other than the home page load on first visit, so the app opens faster
+const AccountPage = lazy(() => import('./pages/AccountPage').then((m) => ({ default: m.AccountPage })))
+const MyTitlesPage = lazy(() => import('./pages/MyTitlesPage').then((m) => ({ default: m.MyTitlesPage })))
+const SwipePage = lazy(() => import('./pages/SwipePage').then((m) => ({ default: m.SwipePage })))
+const TitlePage = lazy(() => import('./pages/TitlePage').then((m) => ({ default: m.TitlePage })))
 
 /** A fresh sheet per title, so stepping to the next title resets the note being edited. */
 function TitleRoute() {
@@ -57,6 +59,7 @@ export function Shell() {
         </svg>
       </NavLink>}
       <main className="page" id="contenu" tabIndex={-1} {...swipe}>
+        <Suspense fallback={<p className="sr-only" aria-busy="true">Chargement…</p>}>
         <Routes>
           <Route path="/" element={<DiscoverPage />} />
           <Route path="/noter" element={<SwipePage />} />
@@ -67,6 +70,7 @@ export function Shell() {
           <Route path="/rafale" element={<SwipePage />} />
           <Route path="*" element={<DiscoverPage />} />
         </Routes>
+        </Suspense>
       </main>
     </>
   )
