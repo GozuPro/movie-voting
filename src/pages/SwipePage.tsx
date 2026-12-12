@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
 import { Link } from 'react-router'
 import { useSession } from '../auth/session'
+import { KindPicker } from '../components/KindPicker'
 import { Poster } from '../components/Poster'
 import { RatingBar } from '../components/RatingBar'
 import { SearchTitles } from '../components/SearchTitles'
 import { TitleAbout } from '../components/TitleAbout'
 import { Trailer } from '../components/Trailer'
+import { YearPicker } from '../components/YearPicker'
 import { CardSkeleton, Loading } from '../components/Skeletons'
 import { buildDeck } from '../lib/deck'
 import type { Rating } from '../lib/filter'
@@ -14,7 +16,7 @@ import { deleteRating, ratingId, saveRating, useRatings } from '../lib/ratings'
 import { appeal, weightedShuffle } from '../lib/quality'
 import { randomSeeds, recommend } from '../lib/recommend'
 import { skipTitle, unskipTitle, useSkipped } from '../lib/skips'
-import { getPopular, getRecommendations, getTitleDetails, posterUrl, type Title, type TitleDetails } from '../lib/tmdb'
+import { getPopular, getRecommendations, getTitleDetails, getTopOfYear, posterUrl, type MediaType, type Title, type TitleDetails } from '../lib/tmdb'
 import { addToWatchlist, removeFromWatchlist, useWatchlist, type WatchItem } from '../lib/watchlist'
 
 const MAX_ROUNDS = 15
@@ -23,7 +25,7 @@ const RECENT_SINCE = new Date().getFullYear() - 10 // well-known titles of the l
 const POPULAR_PAGES = 20 // well-known titles are drawn from TMDB's 20 most-voted pages, in random order
 const THROW = 100 // px of horizontal drag that sends the card away
 
-export function SwipeDeck({ uid, ratings, watchlist, skipped }: { uid: string; ratings: Rating[]; watchlist: WatchItem[]; skipped: Set<string> }) {
+export function SwipeDeck({ uid, ratings, watchlist, skipped, kind = '', year = 0 }: { uid: string; ratings: Rating[]; watchlist: WatchItem[]; skipped: Set<string>; kind?: MediaType | ''; year?: number }) {
   // Two piles that grow round by round: ideas drawn from titles you liked, and well-known titles
   const [forYou, setForYou] = useState<Title[]>([])
   const [known, setKnown] = useState<Title[]>([])
@@ -48,16 +50,19 @@ export function SwipeDeck({ uid, ratings, watchlist, skipped }: { uid: string; r
     const seeds = randomSeeds(ratings.filter((r) => !usedSeeds.current.has(ratingId(r))), SEEDS_PER_ROUND)
     seeds.forEach((s) => usedSeeds.current.add(ratingId(s)))
     const page = pages[round % pages.length]
+    // Well-known titles: of the chosen year, most-voted first, or of the last ten years from a random page
+    const types = kind ? [kind] : (['movie', 'tv'] as const)
+    const popular = (t: MediaType) => (year ? getTopOfYear(t, year, round + 1) : getPopular(t, page, RECENT_SINCE))
+    const fits = (t: Title) => (!kind || t.type === kind) && (!year || t.year === year)
     Promise.all([
       Promise.all(seeds.map((s) => getRecommendations(s.type, s.tmdbId).then((r) => [ratingId(s), r] as const, () => [ratingId(s), [] as Title[]] as const))),
-      getPopular('movie', page, RECENT_SINCE),
-      getPopular('tv', page, RECENT_SINCE),
+      Promise.all(types.map(popular)),
     ]).then(
-      ([pairs, m, s]) => {
+      ([pairs, lists]) => {
         if (!live) return
-        const ideas = recommend(ratings, new Map(pairs), new Set())
+        const ideas = recommend(ratings, new Map(pairs), new Set()).filter(fits)
         setForYou((p) => [...p, ...weightedShuffle(ideas, (t) => t.score)])
-        setKnown((p) => [...p, ...buildDeck([weightedShuffle(m, appeal), weightedShuffle(s, appeal)], new Set())]) // films and series in turn
+        setKnown((p) => [...p, ...buildDeck(lists.map((l) => weightedShuffle(l, appeal)), new Set())]) // films and series in turn
         setLoading(false)
       },
       () => { if (live) { setError(true); setLoading(false) } },
@@ -180,11 +185,20 @@ export function SwipePage() {
   const ratings = useRatings(uid)
   const watchlist = useWatchlist(uid)
   const skipped = useSkipped(uid)
+  const [kind, setKind] = useState<MediaType | ''>('')
+  const [year, setYear] = useState(0)
   return (
     <section className="swipe">
       <h1>Noter</h1>
       <SearchTitles>
-        {ratings === null || watchlist === null || skipped === null ? <Loading><CardSkeleton /></Loading> : <SwipeDeck uid={uid} ratings={ratings} watchlist={watchlist} skipped={skipped} />}
+        <KindPicker value={kind} onChange={setKind} />
+        <YearPicker value={year} onChange={setYear} />
+        {ratings === null || watchlist === null || skipped === null ? (
+          <Loading><CardSkeleton /></Loading>
+        ) : (
+          // A new filter starts a fresh deck
+          <SwipeDeck key={`${kind}-${year}`} uid={uid} ratings={ratings} watchlist={watchlist} skipped={skipped} kind={kind} year={year} />
+        )}
       </SearchTitles>
     </section>
   )

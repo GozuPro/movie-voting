@@ -17,13 +17,14 @@ afterEach(() => { vi.restoreAllMocks(); vi.clearAllMocks(); localStorage.clear()
 
 const rated = (tmdbId: number, rating: number): Rating => ({ ...t('movie', tmdbId), genres: [], rating, ratedAt: tmdbId })
 
-function setup(liked: Rating[] = [], skipped = new Set<string>()) {
+function setup(liked: Rating[] = [], skipped = new Set<string>(), kind: tmdb.MediaType | '' = '', year = 0) {
   vi.spyOn(Math, 'random').mockReturnValue(0.5) // same draw every time: the deck keeps TMDB's order
   // Popular pages come in random order: every page gives the same titles here, the deck drops repeats
   vi.spyOn(tmdb, 'getPopular').mockImplementation(async (type) => (type === 'movie' ? [t('movie', 1), t('movie', 2)] : [t('tv', 3)]))
+  vi.spyOn(tmdb, 'getTopOfYear').mockImplementation(async (type, y) => [{ ...t(type, 50), year: y }])
   vi.spyOn(tmdb, 'getRecommendations').mockImplementation(async (_type, id) => (id === 100 ? [t('movie', 200)] : []))
   vi.spyOn(tmdb, 'getTitleDetails').mockImplementation(async (type, id) => ({ ...t(type, id), genres: [], overview: '', people: [], crew: [], cast: [], trailer: null, releaseDate: null, nextEpisode: null, runtime: null, seasons: null }))
-  render(<MemoryRouter><SwipeDeck uid="u" ratings={liked} watchlist={[]} skipped={skipped} /></MemoryRouter>)
+  render(<MemoryRouter><SwipeDeck uid="u" ratings={liked} watchlist={[]} skipped={skipped} kind={kind} year={year} /></MemoryRouter>)
 }
 
 test('"Skip" moves to the next card and keeps the title out for good', async () => {
@@ -75,4 +76,16 @@ test('"Annuler" after a note deletes it again', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Annuler' }))
   expect(await screen.findByText('Titre 1')).toBeInTheDocument()
   expect(ratings.deleteRating).toHaveBeenCalledWith('u', 'movie-1')
+})
+
+test('"Séries" only deals series', async () => {
+  setup([], new Set(), 'tv')
+  expect(await screen.findByText('Titre 3')).toBeInTheDocument()
+  expect(tmdb.getPopular).not.toHaveBeenCalledWith('movie', expect.anything(), expect.anything())
+})
+
+test('a year deals the most-voted titles of that year', async () => {
+  setup([], new Set(), 'movie', 2021)
+  expect(await screen.findByText('Titre 50')).toBeInTheDocument()
+  expect(tmdb.getTopOfYear).toHaveBeenCalledWith('movie', 2021, 1)
 })

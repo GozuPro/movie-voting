@@ -218,7 +218,7 @@ button:disabled { opacity: 0.45; cursor: default; }
 
 
 /* Noter en rafale: one card at a time */
-.deck { max-width: 460px; margin: 0 auto; --card-h: clamp(150px, calc(100dvh - 490px - env(safe-area-inset-bottom)), 440px); }
+.deck { max-width: 460px; margin: 0 auto; --card-h: clamp(150px, calc(100dvh - 530px - env(safe-area-inset-bottom)), 440px); }
 .swipe-card {
   position: relative; border-radius: 22px; overflow: hidden; box-shadow: var(--lift); touch-action: pan-y; user-select: none;
   transition: transform 260ms cubic-bezier(0.16, 1, 0.3, 1); cursor: grab; background: var(--surface);
