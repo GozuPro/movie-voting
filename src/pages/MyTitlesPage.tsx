@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { useSession } from '../auth/session'
 import { Poster } from '../components/Poster'
@@ -13,13 +13,17 @@ const PAGE = 30
 
 /** « Afficher plus » that presses itself when it scrolls into view. */
 function MoreButton({ onMore }: { onMore: () => void }) {
-  const watch = (el: HTMLButtonElement | null) => {
-    if (!el || typeof IntersectionObserver === 'undefined') return
-    const io = new IntersectionObserver((entries) => entries.some((e) => e.isIntersecting) && onMore(), { rootMargin: '600px' })
-    io.observe(el)
+  const el = useRef<HTMLButtonElement>(null)
+  const more = useRef(onMore)
+  more.current = onMore
+  // Watch once: a new observer at each render would press the button again and again
+  useEffect(() => {
+    if (!el.current || typeof IntersectionObserver === 'undefined') return
+    const io = new IntersectionObserver((entries) => entries.some((e) => e.isIntersecting) && more.current(), { rootMargin: '600px' })
+    io.observe(el.current)
     return () => io.disconnect()
-  }
-  return <button type="button" className="more" ref={watch} onClick={onMore}>Afficher plus</button>
+  }, [])
+  return <button type="button" className="more" ref={el} onClick={onMore}>Afficher plus</button>
 }
 
 export function MyTitles({ ratings }: { ratings: Rating[] }) {

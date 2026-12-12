@@ -18,7 +18,9 @@ const THROW = 100 // px of horizontal drag that sends the card away
 export function SwipeDeck({ uid, ratings, watchlist }: { uid: string; ratings: Rating[]; watchlist: WatchItem[] }) {
   const [movies, setMovies] = useState<Title[]>([])
   const [series, setSeries] = useState<Title[]>([])
-  const [page, setPage] = useState(1)
+  // Start where the last session stopped: earlier pages hold only titles already dealt with
+  const pageKey = `mv-noter-page-${uid}`
+  const [page, setPage] = useState(() => Math.min(MAX_PAGES, Number(localStorage.getItem(pageKey)) || 1))
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
   const [skipped, setSkipped] = useState(() => loadSkipped(uid))
@@ -36,7 +38,7 @@ export function SwipeDeck({ uid, ratings, watchlist }: { uid: string; ratings: R
     let live = true
     setLoading(true)
     Promise.all([getPopular('movie', page), getPopular('tv', page)]).then(
-      ([m, s]) => { if (live) { setMovies((p) => [...p, ...m]); setSeries((p) => [...p, ...s]); setLoading(false) } },
+      ([m, s]) => { if (live) { setMovies((p) => [...p, ...m]); setSeries((p) => [...p, ...s]); setLoading(false); localStorage.setItem(pageKey, String(page)) } },
       () => { if (live) { setError(true); setLoading(false) } },
     )
     return () => { live = false }

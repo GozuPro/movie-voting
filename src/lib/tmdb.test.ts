@@ -67,3 +67,14 @@ test('lists are kept on the phone, search is not', async () => {
   await searchTitles('dune')
   expect(fetch).toHaveBeenCalledTimes(3)
 })
+
+test('only the trimmed details are kept on the phone, not the whole TMDB answer', async () => {
+  const crew = Array.from({ length: 500 }, (_, i) => ({ id: i, job: 'Grip', name: `Technicien ${i}` }))
+  mockFetch({ id: 7, title: 'Long', release_date: '2020-01-01', genres: [], credits: { crew, cast: [] }, videos: { results: [] } })
+  const d = await getTitleDetails('movie', 7)
+  const saved = Object.entries(localStorage).find(([k]) => k.startsWith('tmdb2:/movie/7'))![1]
+  expect(JSON.parse(saved).data).toEqual(d)
+  expect(saved.length).toBeLessThan(1000)
+  expect(await getTitleDetails('movie', 7)).toEqual(d)
+  expect(fetch).toHaveBeenCalledTimes(1)
+})

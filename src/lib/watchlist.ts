@@ -1,6 +1,6 @@
-import { collection, deleteDoc, doc, onSnapshot, setDoc } from 'firebase/firestore'
-import { useEffect, useState } from 'react'
+import { collection, deleteDoc, doc, setDoc } from 'firebase/firestore'
 import { db } from './firebase'
+import { useLive } from './live'
 import { ratingId } from './ratings'
 import type { Title } from './tmdb'
 
@@ -16,10 +16,5 @@ export const removeFromWatchlist = (uid: string, id: string) => deleteDoc(doc(co
 
 /** Live "À voir" list, most recently added first; null while loading. */
 export function useWatchlist(uid: string): WatchItem[] | null {
-  const [list, setList] = useState<WatchItem[] | null>(null)
-  useEffect(
-    () => onSnapshot(col(uid), (s) => setList(s.docs.map((d) => d.data() as WatchItem).sort((a, b) => b.addedAt - a.addedAt))),
-    [uid],
-  )
-  return list
+  return useLive(`watchlist/${uid}`, () => col(uid), (docs) => docs.map((d) => d.data() as WatchItem).sort((a, b) => b.addedAt - a.addedAt))
 }
