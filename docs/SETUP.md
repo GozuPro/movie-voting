@@ -30,6 +30,6 @@ Dans le repository [GozuPro/movie-voting](https://github.com/GozuPro/movie-votin
 
 Ensuite, chaque modification fusionnée dans `main` est mise en ligne automatiquement.
 
-## 4. (Plus tard) Administrateur
+## 4. Administrateur
 
-Pour la future page Administration : après ta première connexion, va dans Firebase > **Authentication** > **Users**, copie ton **UID**, puis dans Firestore crée une collection `admins` avec un document dont l'identifiant est cet UID (champ `role` = `admin`).
+Pour ouvrir la page **Compte > Gérer les accès** (ajouter ou retirer des emails autorisés) : après ta première connexion, va dans Firebase > **Authentication** > **Users**, copie ton **UID**, puis dans Firestore crée une collection `admins` avec un document dont l'identifiant est cet UID (champ `role` = `admin`). Seul ce compte verra la page ; les règles Firestore refusent la liste des accès à tous les autres.
