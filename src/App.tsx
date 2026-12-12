@@ -9,6 +9,7 @@ import { DiscoverPage } from './pages/DiscoverPage'
 const AccountPage = lazy(() => import('./pages/AccountPage').then((m) => ({ default: m.AccountPage })))
 const MyTitlesPage = lazy(() => import('./pages/MyTitlesPage').then((m) => ({ default: m.MyTitlesPage })))
 const SwipePage = lazy(() => import('./pages/SwipePage').then((m) => ({ default: m.SwipePage })))
+const ExportPage = lazy(() => import('./pages/ExportPage').then((m) => ({ default: m.ExportPage })))
 const PersonPage = lazy(() => import('./pages/PersonPage').then((m) => ({ default: m.PersonPage })))
 const TitlePage = lazy(() => import('./pages/TitlePage').then((m) => ({ default: m.TitlePage })))
 
@@ -45,6 +46,7 @@ export function Shell() {
           <Route path="/titre/:type/:id" element={<TitleRoute />} />
           <Route path="/compte" element={<AccountPage />} />
           <Route path="/personne/:id" element={<PersonPage />} />
+          <Route path="/exporter" element={<ExportPage />} />
           <Route path="/rafale" element={<SwipePage />} />
           <Route path="*" element={<DiscoverPage />} />
         </Routes>

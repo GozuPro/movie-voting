@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { useSession } from '../auth/session'
 import { Poster } from '../components/Poster'
 import { RatingBar } from '../components/RatingBar'
+import { Trailer } from '../components/Trailer'
 import { Loading, SheetSkeleton } from '../components/Skeletons'
 import { neighbours, titlePath } from '../lib/browse'
 import { skipTitle, unskipTitle } from '../lib/skips'
@@ -22,8 +23,6 @@ export function TitlePage() {
   const go = (path: string | null) => path && navigate(path, { replace: true, state: location.state })
   const swipeFrom = useRef<{ x: number; y: number } | null>(null)
   const lightbox = useRef<HTMLDialogElement>(null)
-  const trailer = useRef<HTMLDialogElement>(null)
-  const [playing, setPlaying] = useState(false)
   const [t, setT] = useState<TitleDetails | null>(null)
   const [error, setError] = useState(false)
   const [note, setNote] = useState<number | null>(null)
@@ -57,7 +56,7 @@ export function TitlePage() {
   // Skip: never suggested again; a note there was goes away (Annuler brings it back)
   const notSeen = () => {
     const old = existing?.rating ?? null
-    skipTitle(uid, key)
+    skipTitle(uid, t)
       .then(() => (old !== null ? deleteRating(uid, key) : undefined))
       .then(() => { setRemoved(old); setNote(null); setStatus('skipped') }, () => setStatus('failed'))
   }
@@ -113,12 +112,7 @@ export function TitlePage() {
               {t.crew.map((p, i) => <span key={p.id}>{i > 0 && ', '}<Link to={`/personne/${p.id}`}>{p.name}</Link></span>)}
             </p>
           )}
-          {t.trailer && (
-            <button type="button" className="play" onClick={() => { setPlaying(true); openFull(trailer.current) }}>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5z" /></svg>
-              Bande-annonce
-            </button>
-          )}
+          {t.trailer && <Trailer youtubeKey={t.trailer} title={t.title} />}
         </div>
       </div>
       <div className="panel">
@@ -147,20 +141,6 @@ export function TitlePage() {
           <ul className="row cast">{t.cast.map((p) => <CastItem key={p.id} p={p} />)}</ul>
         </>
       )}
-      {t.trailer && (
-        <dialog ref={trailer} className="lightbox player" aria-label={`Bande-annonce de ${t.title}`} onClose={() => { setPlaying(false); leaveFull() }} onClick={() => trailer.current?.close()}>
-          {playing && (
-            <iframe
-              className="trailer"
-              src={`https://www.youtube-nocookie.com/embed/${t.trailer}?autoplay=1&playsinline=1&rel=0`}
-              title={`Bande-annonce de ${t.title}`}
-              allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-              allowFullScreen
-            />
-          )}
-          <button type="button" className="lightbox-close">Fermer</button>
-        </dialog>
-      )}
       {t.posterPath && (
         <dialog ref={lightbox} className="lightbox" aria-label={`Affiche de ${t.title}`} onClick={() => lightbox.current?.close()}>
           <img src={posterUrl(t.posterPath, 'w780')!} alt={`Affiche de ${t.title}`} />
@@ -169,20 +149,6 @@ export function TitlePage() {
       )}
     </article>
   )
-}
-
-/** Trailer on the whole screen, turned to landscape where the phone allows it (Android). Elsewhere (iPhone) CSS turns the video. */
-function openFull(d: HTMLDialogElement | null) {
-  if (!d) return
-  d.showModal?.()
-  const sideways = () => (screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> })?.lock?.('landscape').catch(() => {})
-  // Leaving full screen with the phone's back gesture closes the trailer too
-  const onExit = () => { if (!document.fullscreenElement) { d.close(); document.removeEventListener('fullscreenchange', onExit) } }
-  d.requestFullscreen?.()?.then(() => { sideways(); document.addEventListener('fullscreenchange', onExit) }, () => {})
-}
-function leaveFull() {
-  screen.orientation?.unlock?.()
-  if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {})
 }
 
 /** Audience rating next to yours, and how far apart you are. */

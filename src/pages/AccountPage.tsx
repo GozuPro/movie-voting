@@ -1,3 +1,4 @@
+import { Link } from 'react-router'
 import { logOut, useSession } from '../auth/session'
 
 export function AccountPage() {
@@ -9,6 +10,9 @@ export function AccountPage() {
         <p>Connecté avec {user?.email}</p>
         <button onClick={logOut}>Se déconnecter</button>
       </div>
+      <h2>Demander des idées à une IA</h2>
+      <p>Un texte avec tes notes, tes goûts et ce qu'il faut éviter, à coller dans Claude, ChatGPT ou Gemini.</p>
+      <Link className="button-link" to="/exporter">Exporter pour une IA</Link>
       <h2>À propos</h2>
       <p>Movie Voting est un carnet personnel : tes notes ne sont visibles que par toi.</p>
       <p>

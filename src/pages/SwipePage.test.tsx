@@ -31,7 +31,7 @@ test('"Skip" moves to the next card and keeps the title out for good', async () 
   expect(await screen.findByText('Titre 1')).toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: 'Skip' }))
   expect(await screen.findByText('Titre 3')).toBeInTheDocument()
-  expect(skips.skipTitle).toHaveBeenCalledWith('u', 'movie-1')
+  expect(skips.skipTitle).toHaveBeenCalledWith('u', expect.objectContaining({ tmdbId: 1, title: 'Titre 1' }))
 })
 
 test('titles skipped before never come back', async () => {
