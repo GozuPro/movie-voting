@@ -3,10 +3,9 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { expect, test, vi } from 'vitest'
 import * as tmdb from '../lib/tmdb'
-import { RatePage } from './RatePage'
-vi.mock('./Tonight', () => ({ TonightSection: () => null }))
+import { SearchTitles } from './SearchTitles'
 
-const setup = () => render(<MemoryRouter><RatePage /></MemoryRouter>)
+const setup = () => render(<MemoryRouter><SearchTitles><p>Contenu</p></SearchTitles></MemoryRouter>)
 
 test('search failure shows a clear message', async () => {
   vi.spyOn(tmdb, 'searchTitles').mockRejectedValue(new Error('offline'))
@@ -20,4 +19,11 @@ test('results link to the title sheet', async () => {
   await userEvent.type(screen.getByRole('searchbox'), 'dark')
   expect(await screen.findByRole('link', { name: /Dark/ })).toHaveAttribute('href', '/titre/tv/70523')
   expect(screen.getByText('Série, 2017')).toBeInTheDocument()
+})
+test('page content shows until a search starts', async () => {
+  vi.spyOn(tmdb, 'searchTitles').mockResolvedValue([])
+  setup()
+  expect(screen.getByText('Contenu')).toBeInTheDocument()
+  await userEvent.type(screen.getByRole('searchbox'), 'du')
+  expect(screen.queryByText('Contenu')).toBeNull()
 })

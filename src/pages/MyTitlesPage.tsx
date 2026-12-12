@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { useSession } from '../auth/session'
 import { Poster } from '../components/Poster'
+import { GridSkeleton, Loading } from '../components/Skeletons'
 import { YearPicker } from '../components/YearPicker'
 import { browseState, titlePath } from '../lib/browse'
 import { filterRatings, type Rating, type RatingSort } from '../lib/filter'
@@ -88,7 +89,7 @@ export function MyTitlesPage() {
   return (
     <section>
       <h1>Mes titres</h1>
-      {ratings === null ? <p className="note" aria-busy="true">Chargement…</p> : <MyTitles ratings={ratings} />}
+      {ratings === null ? <Loading><GridSkeleton /></Loading> : <MyTitles ratings={ratings} />}
     </section>
   )
 }
