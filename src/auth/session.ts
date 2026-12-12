@@ -1,4 +1,4 @@
-import { GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth'
+import { browserPopupRedirectResolver, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth'
 import { doc, getDoc } from 'firebase/firestore'
 import { createContext, useContext, useEffect, useState } from 'react'
 import { auth, db } from '../lib/firebase'
@@ -6,7 +6,7 @@ import { auth, db } from '../lib/firebase'
 export type SessionStatus = 'loading' | 'signedOut' | 'denied' | 'allowed'
 export interface Session { status: SessionStatus; user: User | null; isAdmin: boolean }
 
-export const signIn = () => signInWithPopup(auth, new GoogleAuthProvider())
+export const signIn = () => signInWithPopup(auth, new GoogleAuthProvider(), browserPopupRedirectResolver)
 export const logOut = () => signOut(auth)
 
 export function useFirebaseSession(): Session {
@@ -19,10 +19,14 @@ export function useFirebaseSession(): Session {
         const known = `mv-autorise-${user.uid}`
         if (localStorage.getItem(known)) setS({ status: 'allowed', user, isAdmin: false })
         // The rules only let a user read their own allowlist entry; a refusal means "not allowed".
-        const allowed = await getDoc(doc(db, 'allowlist', user.email.toLowerCase())).then((d) => d.exists(), () => null)
+        // Both reads at once: one wait instead of two
+        const [allowed, admin] = await Promise.all([
+          getDoc(doc(db, 'allowlist', user.email.toLowerCase())).then((d) => d.exists(), () => null),
+          getDoc(doc(db, 'admins', user.uid)).then((d) => d.exists(), () => false),
+        ])
         if (allowed === null && localStorage.getItem(known)) return // offline: keep the known account open
 
-        const isAdmin = !!allowed && (await getDoc(doc(db, 'admins', user.uid)).then((d) => d.exists(), () => false))
+        const isAdmin = !!allowed && admin
         if (allowed) localStorage.setItem(known, '1')
         else localStorage.removeItem(known)
         setS({ status: allowed ? 'allowed' : 'denied', user, isAdmin })

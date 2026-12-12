@@ -36,9 +36,14 @@ const API = 'https://api.themoviedb.org/3'
 const KEEP_MS = 12 * 3600 * 1000 // TMDB lists and details change slowly: reuse them for 12 hours
 const pending = new Map<string, Promise<any>>() // eslint-disable-line @typescript-eslint/no-explicit-any
 
-async function get(path: string, params: Record<string, string> = {}) {
+const PREFIX = 'tmdb2:' // answers are kept already trimmed; 'tmdb:' held whole TMDB answers (up to 300 kB each)
+for (const k of Object.keys(globalThis.localStorage ?? {})) if (k.startsWith('tmdb:')) localStorage.removeItem(k)
+
+/** TMDB answer passed through shape(), which keeps only what the app shows: that small result is what gets saved. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function get<T>(path: string, params: Record<string, string>, shape: (data: any) => T): Promise<T> {
   const qs = new URLSearchParams({ api_key: import.meta.env.VITE_TMDB_API_KEY ?? '', language: 'fr-FR', ...params })
-  const key = `tmdb:${path}?${new URLSearchParams(params)}`
+  const key = `${PREFIX}${path}?${new URLSearchParams(params)}`
   const keep = path !== '/search/multi'
   if (keep) {
     try {
@@ -49,7 +54,7 @@ async function get(path: string, params: Record<string, string> = {}) {
   }
   const job = fetch(`${API}${path}?${qs}`).then(async (res) => {
     if (!res.ok) throw new Error(`TMDB ${res.status}`)
-    const data = await res.json()
+    const data = shape(await res.json())
     if (keep) {
       try { localStorage.setItem(key, JSON.stringify({ at: Date.now(), data })) } catch { forgetOld() }
     }
@@ -61,7 +66,7 @@ async function get(path: string, params: Record<string, string> = {}) {
 
 /** Storage full: drop the saved TMDB answers, they will be fetched again. */
 function forgetOld() {
-  for (const k of Object.keys(localStorage)) if (k.startsWith('tmdb:')) localStorage.removeItem(k)
+  for (const k of Object.keys(localStorage)) if (k.startsWith(PREFIX)) localStorage.removeItem(k)
 }
 
 const yearOf = (date?: string) => (date ? Number(date.slice(0, 4)) : null)
@@ -80,7 +85,7 @@ function toTitle(r: any, type: MediaType): Title {
 }
 
 export async function searchTitles(q: string): Promise<Title[]> {
-  return onlyTitles((await get('/search/multi', { query: q, include_adult: 'false' })).results)
+  return get('/search/multi', { query: q, include_adult: 'false' }, (d) => onlyTitles(d.results))
 }
 
 const onlyTitles = (results: any[], fallback?: MediaType): Title[] => // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -89,24 +94,21 @@ const onlyTitles = (results: any[], fallback?: MediaType): Title[] => // eslint-
     .filter(({ type }) => type === 'movie' || type === 'tv')
     .map(({ r, type }) => toTitle(r, type))
 
-export const getTrending = async (): Promise<Title[]> => onlyTitles((await get('/trending/all/week')).results)
+export const getTrending = (): Promise<Title[]> => get('/trending/all/week', {}, (d) => onlyTitles(d.results))
 
 /** Most-voted films and series of a given year. */
-export const getTopOfYear = async (type: MediaType, year: number): Promise<Title[]> =>
-  onlyTitles(
-    (await get(`/discover/${type}`, {
-      sort_by: 'vote_count.desc',
-      [type === 'movie' ? 'primary_release_year' : 'first_air_date_year']: String(year),
-    })).results,
-    type,
-  )
+export const getTopOfYear = (type: MediaType, year: number): Promise<Title[]> =>
+  get(`/discover/${type}`, {
+    sort_by: 'vote_count.desc',
+    [type === 'movie' ? 'primary_release_year' : 'first_air_date_year']: String(year),
+  }, (d) => onlyTitles(d.results, type))
 
 /** Most-voted titles of all time, page by page: the ones people are most likely to have seen. */
-export const getPopular = async (type: MediaType, page: number): Promise<Title[]> =>
-  onlyTitles((await get(`/discover/${type}`, { sort_by: 'vote_count.desc', page: String(page) })).results, type)
+export const getPopular = (type: MediaType, page: number): Promise<Title[]> =>
+  get(`/discover/${type}`, { sort_by: 'vote_count.desc', page: String(page) }, (d) => onlyTitles(d.results, type))
 
-export const getRecommendations = async (type: MediaType, id: number): Promise<Title[]> =>
-  onlyTitles((await get(`/${type}/${id}/recommendations`)).results, type)
+export const getRecommendations = (type: MediaType, id: number): Promise<Title[]> =>
+  get(`/${type}/${id}/recommendations`, {}, (d) => onlyTitles(d.results, type))
 
 const FR_RELEASE = [3, 2, 4] // theatrical, limited, digital: the first one that exists in France
 
@@ -130,11 +132,14 @@ function pickTrailer(videos: any[] = []): string | null {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const toPerson = (p: any, role: string): Person => ({ id: p.id, name: p.name, role, photoPath: p.profile_path ?? null })
 
-export async function getTitleDetails(type: MediaType, id: number): Promise<TitleDetails> {
-  const r = await get(`/${type}/${id}`, {
+export const getTitleDetails = (type: MediaType, id: number): Promise<TitleDetails> =>
+  get(`/${type}/${id}`, {
     append_to_response: type === 'movie' ? 'credits,videos,release_dates' : 'credits,videos',
     include_video_language: 'fr,en',
-  })
+  }, (r) => toDetails(r, type))
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function toDetails(r: any, type: MediaType): TitleDetails {
   const crew: Person[] =
     type === 'movie'
       ? (r.credits?.crew ?? []).filter((c: { job: string }) => c.job === 'Director').map((c: unknown) => toPerson(c, 'Réalisation'))
@@ -161,8 +166,11 @@ export interface PersonDetails {
   titles: Title[] // films and series they played in or directed, most seen first
 }
 
-export async function getPerson(id: number): Promise<PersonDetails> {
-  const r = await get(`/person/${id}`, { append_to_response: 'combined_credits' })
+export const getPerson = (id: number): Promise<PersonDetails> =>
+  get(`/person/${id}`, { append_to_response: 'combined_credits' }, toPersonDetails)
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function toPersonDetails(r: any): PersonDetails {
   const c = r.combined_credits ?? {}
   const made = (c.crew ?? []).filter((x: { job: string }) => x.job === 'Director' || x.job === 'Creator')
   const all = onlyTitles([...(c.cast ?? []), ...made])

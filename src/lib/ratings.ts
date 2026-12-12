@@ -1,6 +1,6 @@
-import { collection, deleteDoc, doc, onSnapshot, setDoc } from 'firebase/firestore'
-import { useEffect, useState } from 'react'
+import { collection, deleteDoc, doc, setDoc } from 'firebase/firestore'
 import { db } from './firebase'
+import { useLive } from './live'
 import type { Rating } from './filter'
 import type { Title, TitleDetails } from './tmdb'
 
@@ -25,7 +25,5 @@ export const deleteRating = (uid: string, id: string) => deleteDoc(doc(ratingsCo
 
 /** Live list of the user's ratings; null while loading. */
 export function useRatings(uid: string): Rating[] | null {
-  const [list, setList] = useState<Rating[] | null>(null)
-  useEffect(() => onSnapshot(ratingsCol(uid), (snap) => setList(snap.docs.map((d) => d.data() as Rating))), [uid])
-  return list
+  return useLive(`ratings/${uid}`, () => ratingsCol(uid), (docs) => docs.map((d) => d.data() as Rating))
 }
