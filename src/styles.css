@@ -298,4 +298,4 @@ button.watch[aria-pressed='true'] { background: color-mix(in srgb, var(--accent)
 .export-skel { height: 320px; border-radius: 14px; }
 .button-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 1.1rem; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-weight: 700; text-decoration: none; }
 .button-link + h2 { margin-top: 2rem; }
-.deck-overview { margin: 1rem 0 0; }
+.deck-about { margin-top: 1rem; }
