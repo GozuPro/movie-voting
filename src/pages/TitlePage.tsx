@@ -8,7 +8,7 @@ import { Trailer } from '../components/Trailer'
 import { Loading, SheetSkeleton } from '../components/Skeletons'
 import { neighbours, titlePath } from '../lib/browse'
 import { skipTitle, unskipTitle } from '../lib/skips'
-import { duration, typeLabel } from '../lib/labels'
+import { average, duration, typeLabel } from '../lib/labels'
 import { addPublicRating, deleteRating, ratingId, saveRating, useRatings } from '../lib/ratings'
 import { addToWatchlist, removeFromWatchlist, useWatchlist } from '../lib/watchlist'
 import { getTitleDetails, photoUrl, posterUrl, type MediaType, type Person, type TitleDetails } from '../lib/tmdb'
@@ -97,13 +97,16 @@ export function TitlePage() {
 
       {posterUrl(t.posterPath) && <div className="sheet-glow" style={{ backgroundImage: `url(${posterUrl(t.posterPath)})` }} />}
       <div className="sheet-head">
-        {t.posterPath ? (
-          <button type="button" className="poster-zoom" aria-label="Agrandir l'affiche" onClick={() => lightbox.current?.showModal?.()}>
+        <div className="sheet-poster">
+          {t.posterPath ? (
+            <button type="button" className="poster-zoom" aria-label="Agrandir l'affiche" onClick={() => lightbox.current?.showModal?.()}>
+              <Poster path={t.posterPath} title={t.title} size="lg" />
+            </button>
+          ) : (
             <Poster path={t.posterPath} title={t.title} size="lg" />
-          </button>
-        ) : (
-          <Poster path={t.posterPath} title={t.title} size="lg" />
-        )}
+          )}
+          {t.voteAverage ? <span className="badge public" aria-label={`Public ${average(t.voteAverage)} sur 10`}>{average(t.voteAverage)}</span> : null}
+        </div>
         <div>
           <h1>{t.title}</h1>
           <p className="facts">{facts.join(' / ')}</p>
@@ -112,7 +115,6 @@ export function TitlePage() {
       </div>
       <div className="panel">
         <RatingBar label="Ta note" value={note} onChange={(n) => { setNote(n); setStatus('idle') }} />
-        {t.voteAverage ? <PublicRating average={t.voteAverage} mine={existing?.rating ?? null} /> : null}
         <div className="actions deck-actions">
           <button type="button" onClick={notSeen} disabled={status === 'saving'}>Skip</button>
           <button type="button" className="primary" onClick={save} disabled={note === null || note === existing?.rating || status === 'saving'}>
@@ -137,19 +139,6 @@ export function TitlePage() {
         </dialog>
       )}
     </article>
-  )
-}
-
-/** Audience rating next to yours, and how far apart you are. */
-function PublicRating({ average, mine }: { average: number; mine: number | null }) {
-  const avg = average.toLocaleString('fr-FR', { maximumFractionDigits: 1, minimumFractionDigits: 1 })
-  const gap = mine === null ? 0 : Math.round(mine - average)
-  return (
-    <p className="public">
-      Public <strong>{avg}</strong>
-      {gap >= 2 && <span> : tu es plus généreux de {gap} points</span>}
-      {gap <= -2 && <span> : tu es plus sévère de {-gap} points</span>}
-    </p>
   )
 }
 

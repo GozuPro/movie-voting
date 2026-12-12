@@ -19,7 +19,7 @@ export function Discover({ ratings, watchlist, skipped }: { ratings: Rating[]; w
   const { forYou, trending, error } = useForYou(ratings, watchlist, skipped)
   const releases = useReleases(watchlist)
   // Titles just out come first in À voir
-  const list = useMemo(() => [...watchlist].sort((a, b) => Number(!!releases.get(ratingId(b))?.isNew) - Number(!!releases.get(ratingId(a))?.isNew)), [watchlist, releases])
+  const list = useMemo(() => watchlist.map((w) => ({ ...w, voteAverage: releases.get(ratingId(w))?.voteAverage ?? w.voteAverage })).sort((a, b) => Number(!!releases.get(ratingId(b))?.isNew) - Number(!!releases.get(ratingId(a))?.isNew)), [watchlist, releases])
   const releaseCaption = (t: Title) => releases.get(ratingId(t))?.label ?? ''
   const [year, setYear] = useState(0)
   const [kind, setKind] = useState<MediaType | ''>('')
