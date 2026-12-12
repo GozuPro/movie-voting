@@ -97,9 +97,10 @@ const onlyTitles = (results: any[], fallback?: MediaType): Title[] => // eslint-
 export const getTrending = (): Promise<Title[]> => get('/trending/all/week', {}, (d) => onlyTitles(d.results))
 
 /** Most-voted films and series of a given year. */
-export const getTopOfYear = (type: MediaType, year: number): Promise<Title[]> =>
+export const getTopOfYear = (type: MediaType, year: number, page = 1): Promise<Title[]> =>
   get(`/discover/${type}`, {
     sort_by: 'vote_count.desc',
+    page: String(page),
     [type === 'movie' ? 'primary_release_year' : 'first_air_date_year']: String(year),
   }, (d) => onlyTitles(d.results, type))
 

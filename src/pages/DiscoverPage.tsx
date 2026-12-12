@@ -4,6 +4,7 @@ import { useSession } from '../auth/session'
 import { SearchTitles } from '../components/SearchTitles'
 import { Loading, RowSkeleton } from '../components/Skeletons'
 import { TitleRow } from '../components/TitleRow'
+import { KindPicker } from '../components/KindPicker'
 import { YearPicker } from '../components/YearPicker'
 import type { Rating } from '../lib/filter'
 import { buildDeck } from '../lib/deck'
@@ -49,11 +50,7 @@ export function Discover({ ratings, watchlist, skipped }: { ratings: Rating[]; w
 
   return (
     <>
-      <div className="years" role="group" aria-label="Films ou séries">
-        {([['', 'Tout'], ['movie', 'Films'], ['tv', 'Séries']] as const).map(([v, label]) => (
-          <button key={v} type="button" className="chip" aria-pressed={kind === v} onClick={() => setKind(v)}>{label}</button>
-        ))}
-      </div>
+      <KindPicker value={kind} onChange={setKind} />
       <YearPicker value={year} onChange={setYear} />
       {error && <p className="note error">Les suggestions n'ont pas pu être chargées. Vérifie ta connexion et réessaie.</p>}
 
