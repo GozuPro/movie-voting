@@ -4,6 +4,7 @@ import { useSession } from '../auth/session'
 import { Poster } from '../components/Poster'
 import { RatingBar } from '../components/RatingBar'
 import { SearchTitles } from '../components/SearchTitles'
+import { Trailer } from '../components/Trailer'
 import { CardSkeleton, Loading } from '../components/Skeletons'
 import { buildDeck } from '../lib/deck'
 import type { Rating } from '../lib/filter'
@@ -12,7 +13,7 @@ import { deleteRating, ratingId, saveRating, useRatings } from '../lib/ratings'
 import { appeal, weightedShuffle } from '../lib/quality'
 import { randomSeeds, recommend } from '../lib/recommend'
 import { skipTitle, unskipTitle, useSkipped } from '../lib/skips'
-import { getPopular, getRecommendations, getTitleDetails, posterUrl, type Title } from '../lib/tmdb'
+import { getPopular, getRecommendations, getTitleDetails, posterUrl, type Title, type TitleDetails } from '../lib/tmdb'
 import { addToWatchlist, removeFromWatchlist, useWatchlist, type WatchItem } from '../lib/watchlist'
 
 const MAX_ROUNDS = 15
@@ -72,6 +73,19 @@ export function SwipeDeck({ uid, ratings, watchlist, skipped }: { uid: string; r
   }, [loading, error, deck.length, round])
 
   const card = deck[0]
+  // Summary and trailer of the card on top (details are kept 12 h); the next card is fetched ahead
+  const [info, setInfo] = useState<TitleDetails | null>(null)
+  const [plot, setPlot] = useState(false)
+  const cardId = card ? ratingId(card) : ''
+  useEffect(() => {
+    if (!card) return
+    let live = true
+    setInfo(null)
+    setPlot(false)
+    getTitleDetails(card.type, card.tmdbId).then((d) => live && setInfo(d), () => {})
+    if (deck[1]) getTitleDetails(deck[1].type, deck[1].tmdbId).catch(() => {})
+    return () => { live = false }
+  }, [cardId]) // eslint-disable-line react-hooks/exhaustive-deps
   const next = (id: string) => { setDone((d) => [...d, id]); setNote(null); setDx(0); setFailed(false) }
   const run = (job: Promise<unknown>, id: string) => {
     setBusy(true)
@@ -79,7 +93,7 @@ export function SwipeDeck({ uid, ratings, watchlist, skipped }: { uid: string; r
   }
   const notSeen = () => {
     if (!card) return
-    skipTitle(uid, ratingId(card)).catch(() => setFailed(true))
+    skipTitle(uid, card).catch(() => setFailed(true))
     setLast({ kind: 'skip', card })
     next(ratingId(card))
   }
@@ -135,9 +149,18 @@ export function SwipeDeck({ uid, ratings, watchlist, skipped }: { uid: string; r
         <span className="swipe-hint left" style={{ opacity: Math.min(1, -dx / THROW) }}>Skip</span>
         <span className="swipe-hint right" style={{ opacity: Math.min(1, dx / THROW) }}>À voir</span>
         <div className="swipe-caption">
-          <strong>{card.title}</strong>
-          <small>{[typeLabel(card.type), card.year].filter(Boolean).join(', ')}</small>
+          <div>
+            <strong>{card.title}</strong>
+            <small>{[typeLabel(card.type), card.year].filter(Boolean).join(', ')}</small>
+          </div>
+          {info?.overview && (
+            <button type="button" className="card-btn" aria-expanded={plot} onPointerDown={(e) => e.stopPropagation()} onClick={() => setPlot((p) => !p)}>Résumé</button>
+          )}
+          {info?.trailer && <Trailer youtubeKey={info.trailer} title={card.title} className="card-btn icon" iconOnly />}
         </div>
+        {plot && info && (
+          <p className="swipe-plot" onPointerDown={(e) => e.stopPropagation()} onClick={() => setPlot(false)}>{info.overview}</p>
+        )}
       </div>
       <div className="panel deck-panel">
         <RatingBar label="Ta note" value={note} onChange={(n) => { setNote(n); setFailed(false) }} />
