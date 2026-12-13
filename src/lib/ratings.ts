@@ -8,8 +8,8 @@ export const ratingId = (t: Pick<Title, 'type' | 'tmdbId'>) => `${t.type}-${t.tm
 
 export function toRating(t: TitleDetails, rating: number, now = Date.now()): Rating {
   if (!Number.isInteger(rating) || rating < 1 || rating > 10) throw new Error('La note doit être un entier de 1 à 10')
-  const { type, tmdbId, title, year, posterPath, genreIds, genres, voteAverage, voteCount } = t
-  return { type, tmdbId, title, year, posterPath, genreIds, genres, rating, ratedAt: now, ...(voteAverage != null && { voteAverage, voteCount }) }
+  const { type, tmdbId, title, year, posterPath, genreIds, genres, voteAverage, voteCount, by } = t
+  return { type, tmdbId, title, year, posterPath, genreIds, genres, rating, ratedAt: now, ...(voteAverage != null && { voteAverage, voteCount }), ...(by && { by }) }
 }
 
 const ratingsCol = (uid: string) => collection(db, 'users', uid, 'ratings')

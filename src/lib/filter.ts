@@ -19,7 +19,7 @@ export type RatingSort = 'date' | 'rating' | 'title' | 'gap'
 /** How far your note is from the audience's, in points; null when the audience rating is unknown. */
 export const publicGap = (r: Rating) => (r.voteAverage ? r.rating - r.voteAverage : null)
 
-const fold = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
+export const fold = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
 const byTitle = (a: Rating, b: Rating) => a.title.localeCompare(b.title, 'fr')
 
 export function filterRatings(list: Rating[], f: RatingFilter, sort: RatingSort): Rating[] {

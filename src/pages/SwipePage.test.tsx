@@ -89,3 +89,20 @@ test('a year deals the most-voted titles of that year', async () => {
   expect(await screen.findByText('Titre 50')).toBeInTheDocument()
   expect(tmdb.getTopOfYear).toHaveBeenCalledWith('movie', 2021, 1)
 })
+
+test('books: cards come from the genre shelves, with the author, and the right button is « À lire »', async () => {
+  const books = await import('../lib/books')
+  const b = (id: string, title: string): tmdb.Title => ({ type: 'book', tmdbId: id, title, year: 2019, posterPath: null, genreIds: [], by: 'Une Autrice' })
+  const popular = vi.spyOn(tmdb, 'getPopular')
+  const shelf = vi.spyOn(books, 'searchBooks').mockResolvedValue([b('x1', 'Déjà lu'), b('x2', 'Nouveau roman'), b('x3', 'Encore un')])
+  vi.spyOn(books, 'getBook').mockImplementation(async (id) => ({ ...b(id, 'Nouveau roman'), genres: [], overview: 'Résumé', people: [], crew: [], cast: [], trailer: null, releaseDate: null, nextEpisode: null, runtime: null, seasons: null }))
+  const read: Rating = { ...b('other-edition', 'Déjà lu'), genres: [], rating: 7, ratedAt: 1 }
+  render(<MemoryRouter><SwipeDeck uid="u" ratings={[read]} watchlist={[]} skipped={new Set()} books /></MemoryRouter>)
+  expect(await screen.findByText('Nouveau roman')).toBeInTheDocument()
+  expect(screen.queryByText('Déjà lu')).toBeNull() // another edition of a book already rated
+  expect(screen.getByText('Une Autrice, 2019')).toBeInTheDocument()
+  expect(shelf).toHaveBeenCalledWith(books.BOOK_SHELVES[0][1], { fr: true, page: 0 })
+  expect(popular).not.toHaveBeenCalled()
+  await userEvent.click(screen.getByRole('button', { name: 'À lire' }))
+  expect(await screen.findByText('« Nouveau roman » ajouté à À lire.')).toBeInTheDocument()
+})

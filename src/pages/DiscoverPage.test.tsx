@@ -5,7 +5,7 @@ import { afterEach, expect, test, vi } from 'vitest'
 vi.mock('../lib/firebase', () => ({ auth: {}, db: {} }))
 import type { Rating } from '../lib/filter'
 import * as tmdb from '../lib/tmdb'
-import { Discover } from './DiscoverPage'
+import { BookDiscover, Discover } from './DiscoverPage'
 
 const rated = (tmdbId: number, rating: number): Rating => ({ type: 'movie', tmdbId, title: `Film ${tmdbId}`, year: 2000, posterPath: null, genreIds: [], genres: [], rating, ratedAt: tmdbId })
 const t = (tmdbId: number): tmdb.Title => ({ type: 'movie', tmdbId, title: `Reco ${tmdbId}`, year: 2020, posterPath: null, genreIds: [] })
@@ -57,4 +57,28 @@ test('Films / Séries keeps only that kind, with the audience average on each po
   await userEvent.click(screen.getByRole('button', { name: 'Séries' }))
   expect(screen.queryByText('Reco 1')).toBeNull()
   expect(screen.getByText('Reco 2')).toBeInTheDocument()
+})
+
+test('books: shelves by genre, À lire, and ideas from liked books; no film trends', async () => {
+  const books = await import('../lib/books')
+  const b = (id: string, title: string): tmdb.Title => ({ type: 'book', tmdbId: id, title, year: 2020, posterPath: null, genreIds: [] })
+  const trending = vi.spyOn(tmdb, 'getTrending')
+  vi.spyOn(books, 'searchBooks').mockImplementation(async (q) => [b(`s-${q}`, `Livre ${q}`)])
+  vi.spyOn(books, 'bookIdeas').mockResolvedValue([b('i1', 'Idée 1')])
+  const liked = [9, 5, 6, 7, 6].map((n, i): Rating => ({ ...b(`r${i}`, `Lu ${i}`), genres: [], rating: n, ratedAt: i }))
+  render(<MemoryRouter><BookDiscover ratings={liked} watchlist={[]} skipped={new Set()} /></MemoryRouter>)
+  expect(await screen.findByText('Parce que tu as aimé Lu 0')).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: 'À lire' })).toBeInTheDocument()
+  expect(screen.getByText(/Ouvre un livre qui te tente/)).toBeInTheDocument()
+  expect(await screen.findByText('Livre subject:fiction')).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: 'BD et mangas' })).toBeInTheDocument()
+  expect(trending).not.toHaveBeenCalled()
+})
+
+test('books: a new reader is asked to rate, and a shelf that fails says so', async () => {
+  const books = await import('../lib/books')
+  vi.spyOn(books, 'searchBooks').mockRejectedValue(new Error('Google Books 429'))
+  render(<MemoryRouter><BookDiscover ratings={[]} watchlist={[]} skipped={new Set()} /></MemoryRouter>)
+  expect(screen.getByText(/Note encore 5 livres/)).toBeInTheDocument()
+  expect((await screen.findAllByText(/Ces livres n'ont pas pu être chargés/)).length).toBe(4)
 })

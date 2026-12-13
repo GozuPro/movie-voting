@@ -12,3 +12,12 @@ test('tab bar links', () => {
   expect(screen.getByRole('link', { name: 'Compte' })).toHaveAttribute('href', '/compte')
   expect(screen.getByRole('link', { name: 'Mes titres' })).toHaveAttribute('href', '/mes-titres')
 })
+
+test('Films / Livres switch: films first, Livres renames Mes titres', async () => {
+  const { default: userEvent } = await import('@testing-library/user-event')
+  render(<MemoryRouter initialEntries={['/compte']}><Shell /></MemoryRouter>)
+  expect(screen.getByRole('button', { name: 'Films' })).toHaveAttribute('aria-pressed', 'true')
+  await userEvent.click(screen.getByRole('button', { name: 'Livres' }))
+  expect(screen.getByRole('button', { name: 'Livres' })).toHaveAttribute('aria-pressed', 'true')
+  expect(screen.getByRole('link', { name: 'Mes livres' })).toBeInTheDocument()
+})

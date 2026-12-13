@@ -8,19 +8,21 @@ import { Trailer } from '../components/Trailer'
 import { Loading, SheetSkeleton } from '../components/Skeletons'
 import { neighbours, titlePath } from '../lib/browse'
 import { skipTitle, unskipTitle } from '../lib/skips'
-import { average, duration, typeLabel } from '../lib/labels'
+import { average, duration, typeLabel, watchLabel } from '../lib/labels'
+import { getDetails } from '../lib/catalog'
 import { addPublicRating, deleteRating, ratingId, saveRating, useRatings } from '../lib/ratings'
 import { addToWatchlist, removeFromWatchlist, useWatchlist } from '../lib/watchlist'
-import { getTitleDetails, photoUrl, posterUrl, type MediaType, type Person, type TitleDetails } from '../lib/tmdb'
+import { photoUrl, posterUrl, type Kind, type Person, type TitleDetails } from '../lib/tmdb'
 
 export function TitlePage() {
-  const { type, id } = useParams() as { type: MediaType; id: string }
+  const { type, id: rawId } = useParams() as { type: Kind; id: string }
+  const id = type === 'book' ? rawId : Number(rawId) // Google Books ids are words
   const uid = useSession().user!.uid
   const ratings = useRatings(uid)
   const watchlist = useWatchlist(uid)
   const navigate = useNavigate()
   const location = useLocation()
-  const { prev, next } = neighbours(location.state, titlePath({ type, tmdbId: Number(id) }))
+  const { prev, next } = neighbours(location.state, titlePath({ type, tmdbId: id }))
   const go = (path: string | null) => path && navigate(path, { replace: true, state: location.state })
   const swipeFrom = useRef<{ x: number; y: number } | null>(null)
   const lightbox = useRef<HTMLDialogElement>(null)
@@ -31,12 +33,12 @@ export function TitlePage() {
   const [removed, setRemoved] = useState<number | null>(null)
 
 
-  const key = ratingId({ type, tmdbId: Number(id) })
+  const key = ratingId({ type, tmdbId: id })
   const existing = ratings?.find((r) => ratingId(r) === key)
   const toWatch = watchlist?.some((w) => ratingId(w) === key) ?? false
 
   useEffect(() => {
-    getTitleDetails(type, Number(id)).then(setT, () => setError(true))
+    getDetails(type, id).then(setT, () => setError(true))
   }, [type, id])
   useEffect(() => { if (existing) setNote((n) => n ?? existing.rating) }, [existing])
   // Notes saved before the audience rating was kept get it the first time their sheet opens
@@ -66,10 +68,10 @@ export function TitlePage() {
       .then(() => (removed !== null ? saveRating(uid, t, removed) : undefined))
       .then(() => { setNote(removed); setRemoved(null); setStatus('idle') }, () => setStatus('failed'))
   const facts = [
-    typeLabel(t.type),
+    t.by ?? typeLabel(t.type),
     t.year,
     t.genres.join(', '),
-    t.seasons ? `${t.seasons} saison${t.seasons > 1 ? 's' : ''}` : t.runtime ? duration(t.runtime) : null,
+    t.pages ? `${t.pages} pages` : t.seasons ? `${t.seasons} saison${t.seasons > 1 ? 's' : ''}` : t.runtime ? duration(t.runtime) : null,
   ].filter(Boolean)
 
   // Swipe left or right on the sheet (not on the rating track) to step through the list
@@ -122,7 +124,7 @@ export function TitlePage() {
           </button>
           <button type="button" className="watch" aria-pressed={toWatch} onClick={toggleWatch} disabled={status === 'saving'}>
             {toWatch && <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10" /></svg>}
-            À voir
+            {watchLabel(t.type)}
           </button>
         </div>
         {status === 'failed' && <p className="note error" role="alert">Ce n'est pas enregistré. Vérifie ta connexion et réessaie.</p>}

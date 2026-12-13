@@ -6,6 +6,7 @@ import { GridSkeleton, Loading } from '../components/Skeletons'
 import { YearPicker } from '../components/YearPicker'
 import { browseState, titlePath } from '../lib/browse'
 import { filterRatings, type Rating, type RatingSort } from '../lib/filter'
+import { inMode, useMode } from '../lib/mode'
 import { ratingId, useRatings } from '../lib/ratings'
 import type { MediaType } from '../lib/tmdb'
 
@@ -26,7 +27,7 @@ function MoreButton({ onMore }: { onMore: () => void }) {
   return <button type="button" className="more" ref={el} onClick={onMore}>Afficher plus</button>
 }
 
-export function MyTitles({ ratings }: { ratings: Rating[] }) {
+export function MyTitles({ ratings, books = false }: { ratings: Rating[]; books?: boolean }) {
   const [query, setQuery] = useState('')
   const [type, setType] = useState<MediaType | ''>('')
   const [year, setYear] = useState(0)
@@ -39,24 +40,28 @@ export function MyTitles({ ratings }: { ratings: Rating[] }) {
   if (ratings.length === 0)
     return (
       <p className="note">
-        Aucun titre noté pour l'instant. <Link to="/noter">Note ton premier film ou ta première série</Link>.
+        {books ? "Aucun livre noté pour l'instant. " : "Aucun titre noté pour l'instant. "}
+        <Link to="/noter">{books ? 'Note ton premier livre' : 'Note ton premier film ou ta première série'}</Link>.
       </p>
     )
 
   return (
     <>
-      <input className="search" type="search" placeholder="Chercher dans mes titres" aria-label="Chercher dans mes titres" value={query} onChange={(e) => setQuery(e.target.value)} />
+      <input className="search" type="search" placeholder={books ? 'Chercher dans mes livres' : 'Chercher dans mes titres'} aria-label={books ? 'Chercher dans mes livres' : 'Chercher dans mes titres'} value={query} onChange={(e) => setQuery(e.target.value)} />
       <div className="years" role="group" aria-label="Type et tri">
-        {([['', 'Tout'], ['movie', 'Films'], ['tv', 'Séries']] as const).map(([v, label]) => (
-          <button key={v} type="button" className="chip" aria-pressed={type === v} onClick={() => setType(v)}>{label}</button>
-        ))}
-        <span className="chip-sep" aria-hidden="true" />
-        {([['date', 'Récents'], ['rating', 'Mieux notés'], ['gap', 'À contre-courant'], ['title', 'A à Z']] as const).map(([v, label]) => (
+        {!books && <>
+          {([['', 'Tout'], ['movie', 'Films'], ['tv', 'Séries']] as const).map(([v, label]) => (
+            <button key={v} type="button" className="chip" aria-pressed={type === v} onClick={() => setType(v)}>{label}</button>
+          ))}
+          <span className="chip-sep" aria-hidden="true" />
+        </>}
+        {/* Books have no reliable audience rating, so no « À contre-courant » */}
+        {([['date', 'Récents'], ['rating', 'Mieux notés'], ...(books ? [] : [['gap', 'À contre-courant']] as const), ['title', 'A à Z']] as const).map(([v, label]) => (
           <button key={v} type="button" className="chip" aria-pressed={sort === v} onClick={() => setSort(v)}>{label}</button>
         ))}
       </div>
       {years.length > 1 && <YearPicker value={year} onChange={setYear} years={years} />}
-      <p className="count">{shown.length} titre{shown.length > 1 ? 's' : ''}</p>
+      <p className="count">{shown.length} {books ? 'livre' : 'titre'}{shown.length > 1 ? 's' : ''}</p>
       {shown.length === 0 && <p className="note">Aucun titre ne correspond. Élargis les filtres.</p>}
       <ul className="grid">
         {shown.slice(0, limit).map((r) => (
@@ -76,11 +81,14 @@ export function MyTitles({ ratings }: { ratings: Rating[] }) {
 }
 
 export function MyTitlesPage() {
-  const ratings = useRatings(useSession().user!.uid)
+  const mode = useMode()
+  const all = useRatings(useSession().user!.uid)
+  const ratings = useMemo(() => all && all.filter((r) => inMode(mode, r)), [all, mode])
+  const books = mode === 'livres'
   return (
     <section>
-      <h1>Mes titres</h1>
-      {ratings === null ? <Loading><GridSkeleton /></Loading> : <MyTitles ratings={ratings} />}
+      <h1>{books ? 'Mes livres' : 'Mes titres'}</h1>
+      {ratings === null ? <Loading><GridSkeleton /></Loading> : <MyTitles ratings={ratings} books={books} />}
     </section>
   )
 }

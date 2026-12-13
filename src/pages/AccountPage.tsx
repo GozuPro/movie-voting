@@ -26,6 +26,10 @@ export function AccountPage() {
         Les informations et affiches des films et séries viennent de{' '}
         <a href="https://www.themoviedb.org/" target="_blank" rel="noreferrer">TMDB</a>.
       </p>
+      <p>
+        Celles des livres viennent de{' '}
+        <a href="https://books.google.fr/" target="_blank" rel="noreferrer">Google Books</a>.
+      </p>
       <p lang="en" className="facts">This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
     </section>
   )

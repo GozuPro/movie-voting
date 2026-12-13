@@ -2,35 +2,38 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { browseState, titlePath } from '../lib/browse'
 import { typeLabel } from '../lib/labels'
+import { searchBooks } from '../lib/books'
+import { useMode } from '../lib/mode'
 import { searchTitles, type Title } from '../lib/tmdb'
 import { Poster } from './Poster'
 
-/** Search box for films and series; shows its results, or the page content while the query is shorter than 2 letters. */
+/** Search box for films and series, or books in Livres mode; shows its results, or the page content while the query is shorter than 2 letters. */
 export function SearchTitles({ children }: { children: ReactNode }) {
   const [q, setQ] = useState('')
   const [results, setResults] = useState<Title[] | null>(null)
   const [error, setError] = useState(false)
   const searching = q.trim().length >= 2
+  const books = useMode() === 'livres'
 
   useEffect(() => {
     if (!searching) return setResults(null)
     let live = true
     const t = setTimeout(() => {
-      searchTitles(q.trim()).then(
+      (books ? searchBooks(q.trim()) : searchTitles(q.trim())).then(
         (r) => live && (setResults(r), setError(false)),
         () => live && (setResults(null), setError(true)),
       )
     }, 300)
     return () => { live = false; clearTimeout(t) }
-  }, [q, searching])
+  }, [q, searching, books])
 
   return (
     <>
       <input
         className="search"
         type="search"
-        placeholder="Cherche un film, une série…"
-        aria-label="Chercher un film ou une série"
+        placeholder={books ? 'Cherche un livre, un auteur…' : 'Cherche un film, une série…'}
+        aria-label={books ? 'Chercher un livre ou un auteur' : 'Chercher un film ou une série'}
         value={q}
         onChange={(e) => setQ(e.target.value)}
       />
@@ -45,7 +48,7 @@ export function SearchTitles({ children }: { children: ReactNode }) {
                 <Poster path={t.posterPath} title={t.title} size="sm" />
                 <span>
                   <strong>{t.title}</strong>
-                  <small>{[typeLabel(t.type), t.year].filter(Boolean).join(', ')}</small>
+                  <small>{[t.by ?? typeLabel(t.type), t.year].filter(Boolean).join(', ')}</small>
                 </span>
               </Link>
             </li>

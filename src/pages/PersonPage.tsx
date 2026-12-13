@@ -3,6 +3,7 @@ import { useParams } from 'react-router'
 import { useSession } from '../auth/session'
 import { Loading, RowSkeleton, SheetSkeleton } from '../components/Skeletons'
 import { TitleRow } from '../components/TitleRow'
+import { searchBooks } from '../lib/books'
 import { ratingId, useRatings } from '../lib/ratings'
 import { getPerson, photoUrl, type PersonDetails, type Title } from '../lib/tmdb'
 
@@ -10,11 +11,23 @@ const SHOWN = 30
 
 export function PersonPage() {
   const id = Number(useParams().id)
-  const ratings = useRatings(useSession().user!.uid)
   const [p, setP] = useState<PersonDetails | null>(null)
   const [error, setError] = useState(false)
   useEffect(() => { getPerson(id).then(setP, () => setError(true)) }, [id])
+  return <PersonView p={p} error={error} />
+}
 
+/** An author's books (Google Books), with the ones you rated first. */
+export function AuthorPage() {
+  const name = useParams().name ?? ''
+  const [p, setP] = useState<PersonDetails | null>(null)
+  const [error, setError] = useState(false)
+  useEffect(() => { searchBooks(`inauthor:"${name}"`).then((titles) => setP({ id: 0, name, photoPath: null, titles }), () => setError(true)) }, [name])
+  return <PersonView p={p} error={error} />
+}
+
+function PersonView({ p, error }: { p: PersonDetails | null; error: boolean }) {
+  const ratings = useRatings(useSession().user!.uid)
   const mine = useMemo(() => new Map((ratings ?? []).map((r) => [ratingId(r), r.rating])), [ratings])
   if (error) return <p className="note error">Impossible de charger cette personne. Vérifie ta connexion et réessaie.</p>
   if (!p) return <Loading><SheetSkeleton /><RowSkeleton /></Loading>

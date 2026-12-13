@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ratingId } from './ratings'
 import { releaseNote, type ReleaseNote } from './release'
-import { getTitleDetails } from './tmdb'
+import { getDetails } from './catalog'
 import type { WatchItem } from './watchlist'
 
 export type WatchInfo = Partial<ReleaseNote> & { voteAverage?: number }
@@ -13,7 +13,7 @@ export function useReleases(watchlist: WatchItem[]): Map<string, WatchInfo> {
   useEffect(() => {
     let live = true
     Promise.all(
-      watchlist.map((w) => getTitleDetails(w.type, w.tmdbId).then((d): [string, WatchInfo] => [ratingId(w), { ...releaseNote(d, w.addedAt), voteAverage: d.voteAverage }], () => null)),
+      watchlist.map((w) => getDetails(w.type, w.tmdbId).then((d): [string, WatchInfo] => [ratingId(w), { ...releaseNote(d, w.addedAt), voteAverage: d.voteAverage }], () => null)),
     ).then((pairs) => {
       if (!live) return
       setNotes(new Map(pairs.filter((p) => p !== null)))

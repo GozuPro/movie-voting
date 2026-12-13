@@ -20,3 +20,11 @@ test('the export lists loved and disliked titles, genres, what to leave out, and
   expect(text).toContain('sortis depuis 2021')
   expect(text).toContain('N\'inclus aucun titre cité ci-dessus.')
 })
+
+test('in Livres mode the export talks about books read, with their author', () => {
+  const text = buildExport([{ ...r('Dune', 9, ['Science-fiction']), type: 'book', by: 'Frank Herbert', year: 1965 }], [], [], 2026, true)
+  expect(text).toContain("Je tiens un carnet de livres que j'ai lus")
+  expect(text).toContain('- Dune (Frank Herbert, 1965) : 9/10')
+  expect(text).toContain('Propose-moi 10 livres')
+  expect(text).toContain('« à lire »')
+})

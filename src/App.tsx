@@ -1,8 +1,9 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { HashRouter, NavLink, Route, Routes, useLocation, useParams } from 'react-router'
 import { AuthGate } from './auth/AuthGate'
 import { SessionContext, useFirebaseSession } from './auth/session'
 import { isConfigured } from './lib/firebase'
+import { ModeContext, type Mode } from './lib/mode'
 import { DiscoverPage } from './pages/DiscoverPage'
 
 // Pages other than the home page load on first visit, so the app opens faster
@@ -12,6 +13,7 @@ const SwipePage = lazy(() => import('./pages/SwipePage').then((m) => ({ default:
 const AdminPage = lazy(() => import('./pages/AdminPage').then((m) => ({ default: m.AdminPage })))
 const ExportPage = lazy(() => import('./pages/ExportPage').then((m) => ({ default: m.ExportPage })))
 const PersonPage = lazy(() => import('./pages/PersonPage').then((m) => ({ default: m.PersonPage })))
+const AuthorPage = lazy(() => import('./pages/PersonPage').then((m) => ({ default: m.AuthorPage })))
 const TitlePage = lazy(() => import('./pages/TitlePage').then((m) => ({ default: m.TitlePage })))
 
 /** A fresh sheet per title, so stepping to the next title resets the note being edited. */
@@ -24,20 +26,30 @@ function TitleRoute() {
 const TOP_PAGES = ['/', '/noter', '/rafale', '/mes-titres', '/decouvrir', '/compte']
 
 export function Shell() {
+  const [mode, setMode] = useState<Mode>('films') // films at every opening
+  const top = TOP_PAGES.includes(useLocation().pathname)
   return (
-    <>
+    <ModeContext.Provider value={{ mode, setMode }}>
       <a className="skip" href="#contenu" onClick={(e) => { e.preventDefault(); document.getElementById('contenu')?.focus() }}>Aller au contenu</a>
       <nav className="tabs" aria-label="Navigation">
         <NavLink to="/" end>Découvrir</NavLink>
         <NavLink to="/noter">Noter</NavLink>
-        <NavLink to="/mes-titres">Mes titres</NavLink>
+        <NavLink to="/mes-titres">{mode === 'livres' ? 'Mes livres' : 'Mes titres'}</NavLink>
       </nav>
-      {TOP_PAGES.includes(useLocation().pathname) && <NavLink className="account-link" to="/compte" aria-label="Compte">
+      {top && (
+        <div className="mode-switch" role="group" aria-label="Films ou livres">
+          {([['films', 'Films'], ['livres', 'Livres']] as const).map(([m, label]) => (
+            <button key={m} type="button" aria-pressed={mode === m} onClick={() => setMode(m)}>{label}</button>
+          ))}
+        </div>
+      )}
+      {top && <NavLink className="account-link" to="/compte" aria-label="Compte">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
           <circle cx="12" cy="8" r="4" /><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" />
         </svg>
       </NavLink>}
-      <main className="page" id="contenu" tabIndex={-1}>
+      {/* A new mode starts its pages afresh */}
+      <main className="page" id="contenu" tabIndex={-1} key={mode}>
         <Suspense fallback={<p className="sr-only" aria-busy="true">Chargement…</p>}>
         <Routes>
           <Route path="/" element={<DiscoverPage />} />
@@ -47,6 +59,7 @@ export function Shell() {
           <Route path="/titre/:type/:id" element={<TitleRoute />} />
           <Route path="/compte" element={<AccountPage />} />
           <Route path="/personne/:id" element={<PersonPage />} />
+          <Route path="/auteur/:name" element={<AuthorPage />} />
           <Route path="/exporter" element={<ExportPage />} />
           <Route path="/administration" element={<AdminPage />} />
           <Route path="/rafale" element={<SwipePage />} />
@@ -54,7 +67,7 @@ export function Shell() {
         </Routes>
         </Suspense>
       </main>
-    </>
+    </ModeContext.Provider>
   )
 }
 

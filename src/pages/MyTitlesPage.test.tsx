@@ -35,3 +35,10 @@ test('long lists load 30 titles at a time', () => {
   expect(screen.getAllByRole('link')).toHaveLength(45)
   expect(screen.queryByRole('button', { name: 'Afficher plus' })).toBeNull()
 })
+
+test('books: no Films / Séries chips, counted as livres', () => {
+  render(<MemoryRouter><MyTitles books ratings={[{ ...r('Dune', 'movie', 9), type: 'book', tmdbId: 'd1' }]} /></MemoryRouter>)
+  expect(screen.getByText('1 livre')).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Séries' })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'À contre-courant' })).toBeNull()
+})
