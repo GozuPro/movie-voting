@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { Rating } from './filter'
-import { pickSeeds, randomSeeds, recommend } from './recommend'
+import { dailyRandom, pickSeeds, randomSeeds, recommend } from './recommend'
 import type { Title } from './tmdb'
 
 const rated = (tmdbId: number, title: string, rating: number, genreIds: number[] = [], ratedAt = tmdbId): Rating => ({
@@ -50,4 +50,17 @@ test('recent titles come before old ones', () => {
   const fresh = { type: 'movie' as const, tmdbId: 2025, title: 'Récent', year: new Date().getFullYear() - 1, posterPath: null, genreIds: [], voteCount: 900, voteAverage: 7 }
   const out = recommend([liked], new Map([['movie-1', [old, fresh]]]), new Set())
   expect(out.map((r) => r.title)).toEqual(['Récent', 'Vieux'])
+})
+
+test('every liked title drawn counts, not only the 8 best (20 titles at 10/10 all take turns)', () => {
+  const tens = Array.from({ length: 20 }, (_, i) => rated(100 + i, `Dix ${i}`, 10, [], 1000 - i)) // 100…107 are the 8 "best"
+  const recs = new Map([['movie-119', [cand(900)]]]) // drawn today: the 20th title at 10/10
+  expect(recommend(tens, recs, new Set()).map((r) => [r.tmdbId, r.because])).toEqual([[900, 'Dix 19']])
+})
+
+test('the daily draw stays the same all day and changes the next day', () => {
+  const tens = Array.from({ length: 20 }, (_, i) => rated(100 + i, `Dix ${i}`, 10))
+  const ids = (day: number) => randomSeeds(tens, 10, dailyRandom(day)).map((r) => r.tmdbId).join()
+  expect(ids(20000)).toBe(ids(20000))
+  expect(ids(20001)).not.toBe(ids(20000))
 })
