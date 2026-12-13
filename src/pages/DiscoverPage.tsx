@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { useSession } from '../auth/session'
+import { Empty } from '../components/Empty'
 import { SearchTitles } from '../components/SearchTitles'
 import { Loading, RowSkeleton } from '../components/Skeletons'
 import { TitleRow } from '../components/TitleRow'
@@ -73,11 +74,13 @@ export function Discover({ ratings, watchlist, skipped }: { ratings: Rating[]; w
       {filtering ? (
         forYouShown.length > 0 && <TitleRow titles={forYouShown} remember={`pour-toi-${year}-${kind}`} caption={(t) => `Parce que tu as aimé ${(t as Recommendation).because}`} />
       ) : missing > 0 ? (
-        <p className="note">
-          Note encore {missing} titre{missing > 1 ? 's' : ''} pour recevoir des recommandations. <Link to="/noter">Noter un titre</Link>
-        </p>
+        <Empty compact icon="star" title={`Encore ${missing} note${missing > 1 ? 's' : ''} pour tes idées`} progress={[ratings.length, MIN_RATINGS]} action={{ to: '/noter', label: 'Noter des titres' }}>
+          Tes recommandations partent des films et séries que tu as notés.
+        </Empty>
       ) : liked === 0 ? (
-        <p className="note">Les recommandations partent des titres que tu notes 8 ou plus. Note un titre que tu as adoré.</p>
+        <Empty compact icon="star" title="Note un titre que tu as adoré" action={{ to: '/noter', label: 'Noter des titres' }}>
+          Les idées partent de tes notes de 8 ou plus.
+        </Empty>
       ) : forYou.length === 0 && trending === null && !error ? (
         <Loading><RowSkeleton /></Loading>
       ) : (
@@ -88,7 +91,7 @@ export function Discover({ ratings, watchlist, skipped }: { ratings: Rating[]; w
       {filtering ? (
         listShown.length > 0 && <TitleRow titles={listShown} remember={`a-voir-${year}-${kind}`} caption={releaseCaption} />
       ) : watchlist.length === 0 ? (
-        <p className="note">Ta liste est vide. Ouvre un titre qui te tente et touche « À voir ».</p>
+        <Empty compact icon="bookmark" title="Rien à voir pour l'instant">Touche « À voir » sur un titre qui te tente : il t'attendra ici.</Empty>
       ) : (
         // A new order gets a fresh row, so it does not open half-scrolled
         <TitleRow key={list.map(ratingId).join()} titles={list} remember={`a-voir-${list.map(ratingId).join()}`} caption={releaseCaption} />
@@ -125,19 +128,23 @@ export function BookDiscover({ ratings, watchlist, skipped }: { ratings: Rating[
       {error && <p className="note error">Les suggestions n'ont pas pu être chargées. Vérifie ta connexion et réessaie.</p>}
       <h2>Pour toi</h2>
       {missing > 0 ? (
-        <p className="note">Note encore {missing} livre{missing > 1 ? 's' : ''} pour recevoir des recommandations. <Link to="/noter">Noter un livre</Link></p>
+        <Empty compact icon="star" title={`Encore ${missing} livre${missing > 1 ? 's' : ''} à noter pour tes idées`} progress={[ratings.length, MIN_RATINGS]} action={{ to: '/noter', label: 'Noter des livres' }}>
+          Tes idées de lecture partent des livres que tu as notés.
+        </Empty>
       ) : pickSeeds(ratings).length === 0 ? (
-        <p className="note">Les recommandations partent des livres que tu notes 8 ou plus. Note un livre que tu as adoré.</p>
+        <Empty compact icon="star" title="Note un livre que tu as adoré" action={{ to: '/noter', label: 'Noter des livres' }}>
+          Les idées partent de tes notes de 8 ou plus.
+        </Empty>
       ) : !ready ? (
         !error && <Loading><RowSkeleton /></Loading>
       ) : oneEdition(forYou, had).length === 0 ? (
-        <p className="note">Pas encore d'idée à partir de tes livres préférés. Note-en quelques autres.</p>
+        <Empty compact icon="sparkle" title="Pas encore d'idée" action={{ to: '/noter', label: 'Noter des livres' }}>Note quelques livres de plus pour en recevoir.</Empty>
       ) : (
         <TitleRow titles={oneEdition(forYou, had)} remember="livres-pour-toi" caption={because} />
       )}
       <h2>À lire</h2>
       {watchlist.length === 0 ? (
-        <p className="note">Ta liste est vide. Ouvre un livre qui te tente et touche « À lire ».</p>
+        <Empty compact icon="bookmark" title="Rien à lire pour l'instant">Touche « À lire » sur un livre qui te tente : il t'attendra ici.</Empty>
       ) : (
         <TitleRow titles={watchlist} remember="a-lire" />
       )}

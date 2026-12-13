@@ -4,6 +4,7 @@ import { useSession } from '../auth/session'
 import { KindPicker } from '../components/KindPicker'
 import { Poster } from '../components/Poster'
 import { RatingBar } from '../components/RatingBar'
+import { Empty } from '../components/Empty'
 import { SearchTitles } from '../components/SearchTitles'
 import { TitleAbout } from '../components/TitleAbout'
 import { Trailer } from '../components/Trailer'
@@ -141,7 +142,11 @@ export function SwipeDeck({ uid, ratings, watchlist, skipped, kind = '', year = 
   }
 
   if (error && !card) return <p className="note error">Les titres n'ont pas pu être chargés. Vérifie ta connexion et réessaie.</p>
-  if (!card) return loading ? <Loading><CardSkeleton /></Loading> : <p className="note">Plus de titres à proposer pour l'instant. Reviens plus tard !</p>
+  if (!card) return loading ? <Loading><CardSkeleton /></Loading> : (
+    <Empty icon="sparkle" title={books ? 'Plus de livres à proposer' : 'Plus de titres à proposer'} action={{ to: '/', label: 'Aller à Découvrir' }}>
+      Reviens plus tard, ou cherche un titre précis juste au-dessus.
+    </Empty>
+  )
 
   return (
     <div className="deck">
