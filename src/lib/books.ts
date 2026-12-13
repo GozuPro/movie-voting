@@ -66,7 +66,11 @@ export function searchBooks(q: string, { fr = false, page = 0, newest = false } 
 }
 
 function genres(categories: string[] = []): string[] {
-  const out = categories.map((c) => c.split(' / ').filter((p) => p !== 'General').pop()!).filter(Boolean).map((g) => GENRES[g] ?? g)
+  // The most precise part we can say in French: "Fiction / Science Fiction / Hard Science Fiction" → Science-fiction
+  const out = categories.map((c) => {
+    const parts = c.split(' / ').filter((p) => p !== 'General').reverse()
+    return GENRES[parts.find((p) => GENRES[p]) ?? ''] ?? parts[0]
+  }).filter(Boolean)
   return [...new Set(out)]
 }
 
@@ -86,6 +90,7 @@ export const getBook = (id: string): Promise<TitleDetails> =>
       cast: [], trailer: null, releaseDate: i.publishedDate ?? null, nextEpisode: null,
       genres: genres(i.categories), overview: plain(i.description), people: authors,
       runtime: null, seasons: null, pages: i.pageCount || null,
+      cover: cover({ thumbnail: i.imageLinks?.medium ?? i.imageLinks?.small }),
       categories: i.categories ?? [],
     }
   })

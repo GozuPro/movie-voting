@@ -136,7 +136,7 @@ export function TitlePage() {
       <TitleAbout t={t} />
       {t.posterPath && (
         <dialog ref={lightbox} className="lightbox" aria-label={`Affiche de ${t.title}`} onClick={() => lightbox.current?.close()}>
-          <img src={posterUrl(t.posterPath, 'w780')!} alt={`Affiche de ${t.title}`} />
+          <img src={t.cover ?? posterUrl(t.posterPath, 'w780')!} alt={`Affiche de ${t.title}`} />
           <button type="button" className="lightbox-close">Fermer</button>
         </dialog>
       )}

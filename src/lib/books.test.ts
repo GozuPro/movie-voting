@@ -39,10 +39,10 @@ test('details give the summary without HTML, split genres, pages and authors', a
   mockFetch(vol('a1', {
     title: "L'Étranger", authors: ['Albert Camus'], publishedDate: '1942', pageCount: 186,
     description: '<p>Aujourd&#39;hui, maman est morte.<br>Roman.</p>',
-    categories: ['Fiction / Literary', 'Fiction / General', 'Philosophy'],
+    categories: ['Fiction / Literary', 'Fiction / General', 'Philosophy', 'Fiction / Science Fiction / Hard Science Fiction', 'Cats / Tabby'],
   }))
   const b = await getBook('a1')
-  expect(b).toMatchObject({ type: 'book', tmdbId: 'a1', by: 'Albert Camus', pages: 186, genres: ['Littérature', 'Roman', 'Philosophie'], people: ['Albert Camus'], cast: [], trailer: null })
+  expect(b).toMatchObject({ type: 'book', tmdbId: 'a1', by: 'Albert Camus', pages: 186, genres: ['Littérature', 'Roman', 'Philosophie', 'Science-fiction', 'Tabby'], people: ['Albert Camus'], cast: [], trailer: null })
   expect(b.overview).toBe("Aujourd'hui, maman est morte. Roman.")
   expect(b.crew).toEqual([{ id: 0, name: 'Albert Camus', role: 'Écrit par', photoPath: null }])
 })

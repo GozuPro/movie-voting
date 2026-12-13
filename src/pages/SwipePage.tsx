@@ -153,7 +153,12 @@ export function SwipeDeck({ uid, ratings, watchlist, skipped, kind = '', year = 
         onPointerUp={onUp}
         onPointerCancel={onUp}
       >
-        {posterUrl(card.posterPath, 'w780') ? (
+        {card.type === 'book' && card.posterPath ? (
+          // A book cover is narrower than the card: whole, over a blurred copy of itself
+          <div className="swipe-book" style={{ backgroundImage: `url(${card.posterPath})` }}>
+            <img className="swipe-poster" src={info?.cover ?? card.posterPath} alt="" draggable={false} />
+          </div>
+        ) : posterUrl(card.posterPath, 'w780') ? (
           <img className="swipe-poster" src={posterUrl(card.posterPath, 'w780')!} alt="" draggable={false} />
         ) : (
           <Poster path={null} title={card.title} />

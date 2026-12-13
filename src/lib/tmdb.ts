@@ -34,6 +34,7 @@ export interface TitleDetails extends Title {
   seasons: number | null
   pages?: number | null // books
   categories?: string[] // books: Google Books categories, in English
+  cover?: string | null // books: a larger cover, when Google has one
 }
 
 const API = 'https://api.themoviedb.org/3'
