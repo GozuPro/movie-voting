@@ -14,8 +14,14 @@ export function toRating(t: TitleDetails, rating: number, now = Date.now()): Rat
 
 const ratingsCol = (uid: string) => collection(db, 'users', uid, 'ratings')
 
+// merge: a new note keeps the reader's notes on the book
 export const saveRating = (uid: string, t: TitleDetails, rating: number) =>
-  setDoc(doc(ratingsCol(uid), ratingId(t)), toRating(t, rating))
+  setDoc(doc(ratingsCol(uid), ratingId(t)), toRating(t, rating), { merge: true })
+
+export const COMMENT_MAX = 2000
+/** The reader's own notes on a book they rated. */
+export const saveComment = (uid: string, id: string, comment: string) =>
+  setDoc(doc(ratingsCol(uid), id), { comment: comment.trim().slice(0, COMMENT_MAX) }, { merge: true })
 
 /** Adds the audience rating to a note saved before it was kept. */
 export const addPublicRating = (uid: string, t: TitleDetails) =>
