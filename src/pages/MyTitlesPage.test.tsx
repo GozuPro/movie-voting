@@ -9,8 +9,8 @@ const r = (title: string, type: 'movie' | 'tv', rating: number): Rating => ({ ty
 
 test('empty notebook invites to rate', () => {
   render(<MemoryRouter><MyTitles ratings={[]} /></MemoryRouter>)
-  expect(screen.getByText(/Aucun titre noté pour l'instant/)).toBeInTheDocument()
-  expect(screen.getByRole('link')).toHaveAttribute('href', '/noter')
+  expect(screen.getByText('Ton carnet est vide')).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Noter mes premiers titres' })).toHaveAttribute('href', '/noter')
 })
 test('films / séries switch filters the grid', () => {
   render(<MemoryRouter><MyTitles ratings={[r('Inception', 'movie', 8), r('Dark', 'tv', 9)]} /></MemoryRouter>)
@@ -41,4 +41,12 @@ test('books: no Films / Séries chips, counted as livres', () => {
   expect(screen.getByText('1 livre')).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Séries' })).toBeNull()
   expect(screen.queryByRole('button', { name: 'À contre-courant' })).toBeNull()
+})
+
+test('when filters hide everything, « Tout afficher » brings the titles back', () => {
+  render(<MemoryRouter><MyTitles ratings={[r('Inception', 'movie', 8)]} /></MemoryRouter>)
+  fireEvent.click(screen.getByRole('button', { name: 'Séries' }))
+  expect(screen.getByText('Rien ne correspond')).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Tout afficher' }))
+  expect(screen.getByText('1 titre')).toBeInTheDocument()
 })

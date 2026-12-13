@@ -1,6 +1,7 @@
 import { lazy, Suspense, useState } from 'react'
 import { HashRouter, NavLink, Route, Routes, useLocation, useParams } from 'react-router'
 import { AuthGate } from './auth/AuthGate'
+import { Icon } from './components/Icon'
 import { SessionContext, useFirebaseSession } from './auth/session'
 import { isConfigured } from './lib/firebase'
 import { ModeContext, type Mode } from './lib/mode'
@@ -38,8 +39,8 @@ export function Shell() {
       </nav>
       {top && (
         <div className="mode-switch" role="group" aria-label="Films ou livres">
-          {([['films', 'Films'], ['livres', 'Livres']] as const).map(([m, label]) => (
-            <button key={m} type="button" aria-pressed={mode === m} onClick={() => setMode(m)}>{label}</button>
+          {([['films', 'Films', 'film'], ['livres', 'Livres', 'book']] as const).map(([m, label, icon]) => (
+            <button key={m} type="button" aria-label={label} title={label} aria-pressed={mode === m} onClick={() => setMode(m)}><Icon name={icon} size={22} /></button>
           ))}
         </div>
       )}

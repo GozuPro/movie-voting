@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { useSession } from '../auth/session'
+import { Empty } from '../components/Empty'
 import { Poster } from '../components/Poster'
 import { GridSkeleton, Loading } from '../components/Skeletons'
 import { YearPicker } from '../components/YearPicker'
@@ -39,10 +40,15 @@ export function MyTitles({ ratings, books = false }: { ratings: Rating[]; books?
 
   if (ratings.length === 0)
     return (
-      <p className="note">
-        {books ? "Aucun livre noté pour l'instant. " : "Aucun titre noté pour l'instant. "}
-        <Link to="/noter">{books ? 'Note ton premier livre' : 'Note ton premier film ou ta première série'}</Link>.
-      </p>
+      books ? (
+        <Empty icon="book" title="Ta bibliothèque est vide" action={{ to: '/noter', label: 'Noter mes premiers livres' }}>
+          Note les livres que tu as lus : tes idées de lecture partent de là.
+        </Empty>
+      ) : (
+        <Empty icon="film" title="Ton carnet est vide" action={{ to: '/noter', label: 'Noter mes premiers titres' }}>
+          Note les films et séries que tu as vus : tes recommandations partent de là.
+        </Empty>
+      )
     )
 
   return (
@@ -62,7 +68,11 @@ export function MyTitles({ ratings, books = false }: { ratings: Rating[]; books?
       </div>
       {years.length > 1 && <YearPicker value={year} onChange={setYear} years={years} />}
       <p className="count">{shown.length} {books ? 'livre' : 'titre'}{shown.length > 1 ? 's' : ''}</p>
-      {shown.length === 0 && <p className="note">Aucun titre ne correspond. Élargis les filtres.</p>}
+      {shown.length === 0 && (
+        <Empty compact icon="filter" title="Rien ne correspond" action={{ onClick: () => { setQuery(''); setType(''); setYear(0) }, label: 'Tout afficher' }}>
+          Aucun {books ? 'livre' : 'titre'} avec ces filtres.
+        </Empty>
+      )}
       <ul className="grid">
         {shown.slice(0, limit).map((r) => (
           <li key={ratingId(r)}>

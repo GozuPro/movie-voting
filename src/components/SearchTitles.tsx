@@ -5,6 +5,7 @@ import { typeLabel } from '../lib/labels'
 import { searchBooks } from '../lib/books'
 import { useMode } from '../lib/mode'
 import { searchTitles, type Title } from '../lib/tmdb'
+import { Empty } from './Empty'
 import { Poster } from './Poster'
 
 /** Search box for films and series, or books in Livres mode; shows its results, or the page content while the query is shorter than 2 letters. */
@@ -39,7 +40,11 @@ export function SearchTitles({ children }: { children: ReactNode }) {
       />
       {!searching && children}
       {searching && error && <p className="note error">La recherche n'a pas abouti. Vérifie ta connexion et réessaie.</p>}
-      {searching && results?.length === 0 && <p className="note">Aucun titre trouvé pour « {q.trim()} ». Essaie un autre mot du titre.</p>}
+      {searching && results?.length === 0 && (
+        <Empty compact icon="search" title={`Aucun résultat pour « ${q.trim()} »`}>
+          {books ? 'Essaie un autre mot du titre, ou le nom de l\'auteur.' : 'Essaie un autre mot du titre.'}
+        </Empty>
+      )}
       {searching && (
         <ul className="results">
           {results?.map((t) => (

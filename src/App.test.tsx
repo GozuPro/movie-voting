@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { expect, test, vi } from 'vitest'
 vi.mock('./lib/firebase', () => ({ auth: {}, db: {}, isConfigured: true }))
+vi.mock('./pages/AccountPage', () => ({ AccountPage: () => null }))
 import { Shell } from './App'
 
 test('tab bar links', () => {
