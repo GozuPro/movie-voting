@@ -15,6 +15,17 @@ const MAX_SEEDS = 8 // one TMDB call per seed
 export const pickSeeds = (ratings: Rating[]) =>
   ratings.filter((r) => r.rating >= 8).sort((a, b) => b.rating - a.rating || b.ratedAt - a.ratedAt).slice(0, MAX_SEEDS)
 
+/** Same draw all day, a new one tomorrow: Pour toi stays put while you browse, and changes every day. */
+export function dailyRandom(day = Math.floor(Date.now() / 86_400_000)): () => number {
+  let a = day * 2654435761
+  return () => { // mulberry32
+    a = (a + 0x6d2b79f5) | 0
+    let t = Math.imul(a ^ (a >>> 15), 1 | a)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
 /**
  * A different handful of liked titles each time (8+, or 7+ when there are few), the best rated more often:
  * Noter draws new ideas from them on every visit.
@@ -52,8 +63,9 @@ export function recommend(ratings: Rating[], recs: Map<string, Title[]>, exclude
   const skip = new Set([...exclude, ...ratings.map(ratingId)])
   const disliked = dislikedGenres(ratings)
   const out = new Map<string, Recommendation & { best: number }>()
-  for (const seed of pickSeeds(ratings)) {
-    const weight = seed.rating - 7
+  // Every rated title whose TMDB recommendations were fetched counts, whichever way it was picked
+  for (const seed of ratings.filter((r) => recs.has(ratingId(r)))) {
+    const weight = Math.max(seed.rating - 7, 0.5)
     for (const t of recs.get(ratingId(seed)) ?? []) {
       const id = ratingId(t)
       if (skip.has(id) || obscure(t)) continue
