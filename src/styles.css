@@ -412,3 +412,4 @@ button.watch[aria-pressed='true'] { background: color-mix(in srgb, var(--accent)
 .rank-skel { display: block; height: 72px; margin-top: 0.75rem; border-radius: 14px; }
 .rank-source { margin-top: 1.25rem; font-size: 0.8125rem; }
 @media (min-width: 700px) { .podium { max-width: 560px; margin-inline: auto; } }
+.rank-num.year { width: 2.75rem; font-size: 0.9375rem; }
