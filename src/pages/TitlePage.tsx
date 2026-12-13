@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type TouchEvent } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router'
 import { useSession } from '../auth/session'
+import { BookNotes } from '../components/BookNotes'
 import { Poster } from '../components/Poster'
 import { RatingBar } from '../components/RatingBar'
 import { TitleAbout } from '../components/TitleAbout'
@@ -133,6 +134,7 @@ export function TitlePage() {
         {status === 'saved' && <p className="undo">Noté {existing?.rating ?? note}/10.</p>}
         {status === 'skipped' && <p className="undo">« {t.title} » passé.<button type="button" onClick={undoNotSeen}>Annuler</button></p>}
       </div>
+      {t.type === 'book' && existing && <BookNotes key={existing.ratedAt} uid={uid} id={key} saved={existing.comment ?? ''} />}
       <TitleAbout t={t} />
       {t.posterPath && (
         <dialog ref={lightbox} className="lightbox" aria-label={`Affiche de ${t.title}`} onClick={() => lightbox.current?.close()}>

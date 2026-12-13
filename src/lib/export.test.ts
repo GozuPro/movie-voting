@@ -28,3 +28,8 @@ test('in Livres mode the export talks about books read, with their author', () =
   expect(text).toContain('Propose-moi 10 livres')
   expect(text).toContain('« à lire »')
 })
+
+test('a book with notes carries them into the export', () => {
+  const text = buildExport([{ ...r('Dune', 9, []), type: 'book', by: 'Frank Herbert', year: 1965, comment: 'Lent au début,\nmagistral ensuite' }], [], [], 2026, true)
+  expect(text).toContain('- Dune (Frank Herbert, 1965) : 9/10. Mes notes : Lent au début, magistral ensuite')
+})

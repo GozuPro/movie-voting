@@ -367,3 +367,13 @@ button.watch[aria-pressed='true'] { background: color-mix(in srgb, var(--accent)
 }
 .about { margin-top: 2rem; color: var(--muted); font-size: 0.875rem; }
 .about p { margin: 0 0 0.5rem; }
+
+/* Mes notes (books) */
+.book-notes { margin-bottom: 1.5rem; }
+.book-notes label h2 { margin-bottom: 0.5rem; }
+.book-notes textarea {
+  display: block; width: 100%; min-height: 7.5rem; padding: 0.9rem 1rem; border: 1px solid var(--line); border-radius: 16px;
+  background: var(--surface); color: var(--ink); font: inherit; line-height: 1.5; resize: vertical;
+}
+.book-notes textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.book-notes-foot { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 0.6rem; }

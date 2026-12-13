@@ -4,6 +4,7 @@ export interface Rating extends Title {
   genres: string[]
   rating: number
   ratedAt: number
+  comment?: string // books: the reader's own notes
 }
 
 export interface RatingFilter {

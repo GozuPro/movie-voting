@@ -19,7 +19,7 @@ function genres(ratings: Rating[]) {
 /** Text to paste into Claude, ChatGPT or Gemini: tastes, what to leave out, and the request. `books`: about books read. */
 export function buildExport(ratings: Rating[], watchlist: Named[], skipped: Named[], thisYear = new Date().getFullYear(), books = false): string {
   const byNote = [...ratings].sort((a, b) => b.rating - a.rating || b.ratedAt - a.ratedAt)
-  const band = (min: number, max: number) => byNote.filter((r) => r.rating >= min && r.rating <= max).map((r) => `${name(r)} : ${r.rating}/10`)
+  const band = (min: number, max: number) => byNote.filter((r) => r.rating >= min && r.rating <= max).map((r) => `${name(r)} : ${r.rating}/10${r.comment ? `. Mes notes : ${r.comment.replace(/\s+/g, ' ')}` : ''}`)
   const g = genres(ratings)
   const genreLine = (list: typeof g) => list.map(({ g, avg }) => `${g} (${average(avg)}/10)`).join(', ') || '(pas assez de notes)'
   return `Je tiens un carnet de ${books ? "livres que j'ai lus" : "films et de séries que j'ai vus"}, notés sur 10. Voici mes goûts.
