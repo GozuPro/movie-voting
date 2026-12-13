@@ -12,6 +12,7 @@ test('tab bar links', () => {
   expect(screen.getByRole('link', { name: 'Noter' })).toHaveAttribute('href', '/noter')
   expect(screen.getByRole('link', { name: 'Compte' })).toHaveAttribute('href', '/compte')
   expect(screen.getByRole('link', { name: 'Mes titres' })).toHaveAttribute('href', '/mes-titres')
+  expect(screen.getByRole('link', { name: 'Classement' })).toHaveAttribute('href', '/classement')
 })
 
 test('Films / Livres switch: films first, Livres renames Mes titres', async () => {
@@ -21,4 +22,5 @@ test('Films / Livres switch: films first, Livres renames Mes titres', async () =
   await userEvent.click(screen.getByRole('button', { name: 'Livres' }))
   expect(screen.getByRole('button', { name: 'Livres' })).toHaveAttribute('aria-pressed', 'true')
   expect(screen.getByRole('link', { name: 'Mes livres' })).toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: 'Classement' })).toBeNull() // films and series only
 })
