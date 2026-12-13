@@ -98,11 +98,12 @@ test('books: cards come from the genre shelves, with the author, and the right b
   vi.spyOn(books, 'getBook').mockImplementation(async (id) => ({ ...b(id, 'Nouveau roman'), genres: [], overview: 'Résumé', people: [], crew: [], cast: [], trailer: null, releaseDate: null, nextEpisode: null, runtime: null, seasons: null }))
   const read: Rating = { ...b('other-edition', 'Déjà lu'), genres: [], rating: 7, ratedAt: 1 }
   render(<MemoryRouter><SwipeDeck uid="u" ratings={[read]} watchlist={[]} skipped={new Set()} books /></MemoryRouter>)
-  expect(await screen.findByText('Nouveau roman')).toBeInTheDocument()
+  // Ideas and shelf books come in a random order: whichever card is on top
+  const card = (await screen.findByText('Une Autrice, 2019')).previousElementSibling!.textContent
+  expect(['Nouveau roman', 'Encore un']).toContain(card)
   expect(screen.queryByText('Déjà lu')).toBeNull() // another edition of a book already rated
-  expect(screen.getByText('Une Autrice, 2019')).toBeInTheDocument()
   expect(shelf).toHaveBeenCalledWith(books.BOOK_SHELVES[0][1], { fr: true, page: 0 })
   expect(popular).not.toHaveBeenCalled()
   await userEvent.click(screen.getByRole('button', { name: 'À lire' }))
-  expect(await screen.findByText('« Nouveau roman » ajouté à À lire.')).toBeInTheDocument()
+  expect(await screen.findByText(`« ${card} » ajouté à À lire.`)).toBeInTheDocument()
 })
