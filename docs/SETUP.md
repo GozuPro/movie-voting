@@ -30,6 +30,15 @@ Dans le repository [GozuPro/movie-voting](https://github.com/GozuPro/movie-votin
 
 Ensuite, chaque modification fusionnée dans `main` est mise en ligne automatiquement.
 
-## 4. Administrateur
+## 4. Livres (Google Books)
+
+Le mode Livres lit les infos des livres sur Google Books. Sans clé, Google peut refuser les recherches ; avec une clé gratuite, c'est fiable.
+
+1. Va sur [console.cloud.google.com](https://console.cloud.google.com) et choisis en haut le projet `movie-voting` (celui de Firebase).
+2. **API et services** > **Bibliothèque** > cherche **Books API** > **Activer**.
+3. **API et services** > **Identifiants** > **Créer des identifiants** > **Clé API**. Copie la clé. Tu peux la limiter : **Restrictions relatives aux applications** > **Sites web** > `https://gozupro.github.io/*`, et **Restrictions relatives aux API** > **Books API**.
+4. Dans le repository GitHub : **Settings** > **Secrets and variables** > **Actions** > onglet **Variables** > **New repository variable** : nom `GOOGLE_BOOKS_API_KEY`, valeur = la clé. Relance ensuite **Actions** > **Deploy to GitHub Pages** > **Run workflow**.
+
+## 5. Administrateur
 
 Pour ouvrir la page **Compte > Gérer les accès** (ajouter ou retirer des emails autorisés) : après ta première connexion, va dans Firebase > **Authentication** > **Users**, copie ton **UID**, puis dans Firestore crée une collection `admins` avec un document dont l'identifiant est cet UID (champ `role` = `admin`). Seul ce compte verra la page ; les règles Firestore refusent la liste des accès à tous les autres.

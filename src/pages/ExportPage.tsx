@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useSession } from '../auth/session'
 import { Loading } from '../components/Skeletons'
 import { buildExport } from '../lib/export'
+import { inMode, useMode } from '../lib/mode'
 import { useRatings } from '../lib/ratings'
 import { useSkippedTitles } from '../lib/skips'
 import { useWatchlist } from '../lib/watchlist'
@@ -12,9 +13,11 @@ export function ExportPage() {
   const ratings = useRatings(uid)
   const watchlist = useWatchlist(uid)
   const skipped = useSkippedTitles(uid)
+  const mode = useMode()
   const [copied, setCopied] = useState<'idle' | 'ok' | 'failed'>('idle')
   if (ratings === null || watchlist === null || skipped === null) return <section><h1>Exporter pour une IA</h1><Loading><div className="skel export-skel" /></Loading></section>
-  const text = buildExport(ratings, watchlist, skipped)
+  const mine = <T extends { type: Parameters<typeof inMode>[1]['type'] }>(l: T[]) => l.filter((t) => inMode(mode, t))
+  const text = buildExport(mine(ratings), mine(watchlist), mine(skipped), undefined, mode === 'livres')
   const copy = () => navigator.clipboard.writeText(text).then(() => setCopied('ok'), () => setCopied('failed'))
   return (
     <section>

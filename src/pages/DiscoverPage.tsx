@@ -6,7 +6,9 @@ import { Loading, RowSkeleton } from '../components/Skeletons'
 import { TitleRow } from '../components/TitleRow'
 import { KindPicker } from '../components/KindPicker'
 import { YearPicker } from '../components/YearPicker'
-import type { Rating } from '../lib/filter'
+import { BOOK_SHELVES, oneEdition, searchBooks } from '../lib/books'
+import { fold, type Rating } from '../lib/filter'
+import { inMode, useMode } from '../lib/mode'
 import { buildDeck } from '../lib/deck'
 import { ratingId, useRatings } from '../lib/ratings'
 import { MIN_RATINGS, pickSeeds, type Recommendation } from '../lib/recommend'
@@ -102,19 +104,75 @@ export function Discover({ ratings, watchlist, skipped }: { ratings: Rating[]; w
   )
 }
 
+/** Découvrir in Livres mode: Pour toi, À lire, then a few shelves by genre. */
+export function BookDiscover({ ratings, watchlist, skipped }: { ratings: Rating[]; watchlist: WatchItem[]; skipped: Set<string> }) {
+  const { forYou, error, ready } = useForYou(ratings, watchlist, skipped, true)
+  const [shelves, setShelves] = useState<(Title[] | 'error' | null)[]>(BOOK_SHELVES.map(() => null))
+  useEffect(() => {
+    BOOK_SHELVES.forEach(([, q], i) =>
+      searchBooks(q, { fr: true }).then(
+        (l) => setShelves((s) => s.map((x, j) => (j === i ? l : x))),
+        () => setShelves((s) => s.map((x, j) => (j === i ? 'error' : x))),
+      ))
+  }, [])
+  // Leave out what you rated, listed or skipped, in any edition
+  const had = useMemo(() => new Set([...ratings, ...watchlist].map((t) => fold(t.title))), [ratings, watchlist])
+  const fresh = (l: Title[]) => oneEdition(l.filter((t) => !skipped.has(ratingId(t))), had)
+  const missing = MIN_RATINGS - ratings.length
+  const because = (t: Title) => `Parce que tu as aimé ${(t as Recommendation).because}`
+  return (
+    <>
+      {error && <p className="note error">Les suggestions n'ont pas pu être chargées. Vérifie ta connexion et réessaie.</p>}
+      <h2>Pour toi</h2>
+      {missing > 0 ? (
+        <p className="note">Note encore {missing} livre{missing > 1 ? 's' : ''} pour recevoir des recommandations. <Link to="/noter">Noter un livre</Link></p>
+      ) : pickSeeds(ratings).length === 0 ? (
+        <p className="note">Les recommandations partent des livres que tu notes 8 ou plus. Note un livre que tu as adoré.</p>
+      ) : !ready ? (
+        !error && <Loading><RowSkeleton /></Loading>
+      ) : oneEdition(forYou, had).length === 0 ? (
+        <p className="note">Pas encore d'idée à partir de tes livres préférés. Note-en quelques autres.</p>
+      ) : (
+        <TitleRow titles={oneEdition(forYou, had)} remember="livres-pour-toi" caption={because} />
+      )}
+      <h2>À lire</h2>
+      {watchlist.length === 0 ? (
+        <p className="note">Ta liste est vide. Ouvre un livre qui te tente et touche « À lire ».</p>
+      ) : (
+        <TitleRow titles={watchlist} remember="a-lire" />
+      )}
+      {BOOK_SHELVES.map(([label], i) => {
+        const s = shelves[i]
+        return (
+          <div key={label}>
+            <h2>{label}</h2>
+            {s === 'error' ? <p className="note error">Ces livres n'ont pas pu être chargés. Vérifie ta connexion et réessaie.</p>
+              : s === null ? <Loading><RowSkeleton /></Loading>
+              : <TitleRow titles={fresh(s)} remember={`livres-${label}`} />}
+          </div>
+        )
+      })}
+    </>
+  )
+}
+
 export function DiscoverPage() {
   const uid = useSession().user!.uid
-  const ratings = useRatings(uid)
-  const watchlist = useWatchlist(uid)
+  const mode = useMode()
+  const allRatings = useRatings(uid)
+  const allWatchlist = useWatchlist(uid)
+  const ratings = useMemo(() => allRatings && allRatings.filter((r) => inMode(mode, r)), [allRatings, mode])
+  const watchlist = useMemo(() => allWatchlist && allWatchlist.filter((w) => inMode(mode, w)), [allWatchlist, mode])
   const skipped = useSkipped(uid)
+  const View = mode === 'livres' ? BookDiscover : Discover
   return (
     <section className="discover">
       <h1>Découvrir</h1>
       <SearchTitles>
         {ratings === null || watchlist === null || skipped === null ? (
-          <Loading>{['Pour toi', 'À voir', 'Tendances de la semaine'].map((h) => <div key={h}><h2>{h}</h2><RowSkeleton /></div>)}</Loading>
+          <Loading>{(mode === 'livres' ? ['Pour toi', 'À lire', BOOK_SHELVES[0][0]] : ['Pour toi', 'À voir', 'Tendances de la semaine']).map((h) => <div key={h}><h2>{h}</h2><RowSkeleton /></div>)}</Loading>
         ) : (
-          <Discover ratings={ratings} watchlist={watchlist} skipped={skipped} />
+          <View ratings={ratings} watchlist={watchlist} skipped={skipped} />
         )}
       </SearchTitles>
     </section>

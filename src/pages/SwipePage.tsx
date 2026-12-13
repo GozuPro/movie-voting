@@ -10,13 +10,16 @@ import { Trailer } from '../components/Trailer'
 import { YearPicker } from '../components/YearPicker'
 import { CardSkeleton, Loading } from '../components/Skeletons'
 import { buildDeck } from '../lib/deck'
-import type { Rating } from '../lib/filter'
-import { average, typeLabel } from '../lib/labels'
+import { fold, type Rating } from '../lib/filter'
+import { average, typeLabel, watchLabel } from '../lib/labels'
+import { BOOK_SHELVES, searchBooks } from '../lib/books'
+import { getDetails, getIdeas } from '../lib/catalog'
+import { inMode, useMode } from '../lib/mode'
 import { deleteRating, ratingId, saveRating, useRatings } from '../lib/ratings'
 import { appeal, weightedShuffle } from '../lib/quality'
 import { randomSeeds, recommend } from '../lib/recommend'
 import { skipTitle, unskipTitle, useSkipped } from '../lib/skips'
-import { getPopular, getRecommendations, getTitleDetails, getTopOfYear, posterUrl, type MediaType, type Title, type TitleDetails } from '../lib/tmdb'
+import { getPopular, getTopOfYear, posterUrl, type MediaType, type Title, type TitleDetails } from '../lib/tmdb'
 import { addToWatchlist, removeFromWatchlist, useWatchlist, type WatchItem } from '../lib/watchlist'
 
 const MAX_ROUNDS = 15
@@ -25,7 +28,7 @@ const RECENT_SINCE = new Date().getFullYear() - 10 // well-known titles of the l
 const POPULAR_PAGES = 20 // well-known titles are drawn from TMDB's 20 most-voted pages, in random order
 const THROW = 100 // px of horizontal drag that sends the card away
 
-export function SwipeDeck({ uid, ratings, watchlist, skipped, kind = '', year = 0 }: { uid: string; ratings: Rating[]; watchlist: WatchItem[]; skipped: Set<string>; kind?: MediaType | ''; year?: number }) {
+export function SwipeDeck({ uid, ratings, watchlist, skipped, kind = '', year = 0, books = false }: { uid: string; ratings: Rating[]; watchlist: WatchItem[]; skipped: Set<string>; kind?: MediaType | ''; year?: number; books?: boolean }) {
   // Two piles that grow round by round: ideas drawn from titles you liked, and well-known titles
   const [forYou, setForYou] = useState<Title[]>([])
   const [known, setKnown] = useState<Title[]>([])
@@ -54,9 +57,11 @@ export function SwipeDeck({ uid, ratings, watchlist, skipped, kind = '', year = 
     const types = kind ? [kind] : (['movie', 'tv'] as const)
     const popular = (t: MediaType) => (year ? getTopOfYear(t, year, round + 1) : getPopular(t, page, RECENT_SINCE))
     const fits = (t: Title) => (!kind || t.type === kind) && (!year || t.year === year)
+    // Books: well-known ones come from the shelves of Découvrir, one shelf and page after another
+    const shelf = BOOK_SHELVES[round % BOOK_SHELVES.length][1]
     Promise.all([
-      Promise.all(seeds.map((s) => getRecommendations(s.type, s.tmdbId).then((r) => [ratingId(s), r] as const, () => [ratingId(s), [] as Title[]] as const))),
-      Promise.all(types.map(popular)),
+      Promise.all(seeds.map((s) => getIdeas(s).then((r) => [ratingId(s), r] as const, () => [ratingId(s), [] as Title[]] as const))),
+      books ? searchBooks(shelf, { fr: true, page: Math.floor(round / BOOK_SHELVES.length) }).then((l) => [l]) : Promise.all(types.map(popular)),
     ]).then(
       ([pairs, lists]) => {
         if (!live) return
@@ -70,10 +75,13 @@ export function SwipeDeck({ uid, ratings, watchlist, skipped, kind = '', year = 
     return () => { live = false }
   }, [round]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const deck = useMemo(
-    () => buildDeck([forYou, known], new Set([...ratings.map(ratingId), ...watchlist.map(ratingId), ...skipped, ...done])),
-    [forYou, known, ratings, watchlist, skipped, done],
-  )
+  const deck = useMemo(() => {
+    const out = buildDeck([forYou, known], new Set([...ratings.map(ratingId), ...watchlist.map(ratingId), ...skipped, ...done]))
+    if (!books) return out
+    // Another edition of a book already rated or listed is the same book
+    const had = new Set([...ratings, ...watchlist].map((t) => fold(t.title)))
+    return out.filter((t) => !had.has(fold(t.title)))
+  }, [forYou, known, ratings, watchlist, skipped, done, books])
   useEffect(() => {
     if (!loading && !error && deck.length < 4 && round < MAX_ROUNDS - 1) setRound((r) => r + 1)
   }, [loading, error, deck.length, round])
@@ -86,8 +94,8 @@ export function SwipeDeck({ uid, ratings, watchlist, skipped, kind = '', year = 
     if (!card) return
     let live = true
     setInfo(null)
-    getTitleDetails(card.type, card.tmdbId).then((d) => live && setInfo(d), () => {})
-    if (deck[1]) getTitleDetails(deck[1].type, deck[1].tmdbId).catch(() => {})
+    getDetails(card.type, card.tmdbId).then((d) => live && setInfo(d), () => {})
+    if (deck[1]) getDetails(deck[1].type, deck[1].tmdbId).catch(() => {})
     return () => { live = false }
   }, [cardId]) // eslint-disable-line react-hooks/exhaustive-deps
   const next = (id: string) => { setDone((d) => [...d, id]); setNote(null); setDx(0); setFailed(false) }
@@ -103,7 +111,7 @@ export function SwipeDeck({ uid, ratings, watchlist, skipped, kind = '', year = 
   }
   const toWatch = () => card && run(addToWatchlist(uid, card).then(() => { setAdded((n) => n + 1); setLast({ kind: 'watch', card }) }), ratingId(card))
   const rate = () =>
-    card && note && run(getTitleDetails(card.type, card.tmdbId).then((d) => saveRating(uid, d, note)).then(() => { setRated((n) => n + 1); setLast({ kind: 'rate', card, note }) }), ratingId(card))
+    card && note && run(getDetails(card.type, card.tmdbId).then((d) => saveRating(uid, d, note)).then(() => { setRated((n) => n + 1); setLast({ kind: 'rate', card, note }) }), ratingId(card))
   // Put the last card back on top of the deck
   const undo = () => {
     if (!last) return
@@ -115,7 +123,8 @@ export function SwipeDeck({ uid, ratings, watchlist, skipped, kind = '', year = 
     setBusy(true)
     job.then(() => { setDone((d) => d.filter((x) => x !== id)); setLast(null); setNote(last.note ?? null) }, () => setFailed(true)).finally(() => setBusy(false))
   }
-  const lastText = last && (last.kind === 'skip' ? `« ${last.card.title} » passé.` : last.kind === 'watch' ? `« ${last.card.title} » ajouté à À voir.` : `« ${last.card.title} » noté ${last.note}/10.`)
+  const watch = watchLabel(books ? 'livres' : 'films')
+  const lastText = last && (last.kind === 'skip' ? `« ${last.card.title} » passé.` : last.kind === 'watch' ? `« ${last.card.title} » ajouté à ${watch}.` : `« ${last.card.title} » noté ${last.note}/10.`)
 
   const onDown = (e: PointerEvent) => {
     if (busy) return
@@ -144,18 +153,23 @@ export function SwipeDeck({ uid, ratings, watchlist, skipped, kind = '', year = 
         onPointerUp={onUp}
         onPointerCancel={onUp}
       >
-        {posterUrl(card.posterPath, 'w780') ? (
+        {card.type === 'book' && card.posterPath ? (
+          // A book cover is narrower than the card: whole, over a blurred copy of itself
+          <div className="swipe-book" style={{ backgroundImage: `url(${card.posterPath})` }}>
+            <img className="swipe-poster" src={info?.cover ?? card.posterPath} alt="" draggable={false} />
+          </div>
+        ) : posterUrl(card.posterPath, 'w780') ? (
           <img className="swipe-poster" src={posterUrl(card.posterPath, 'w780')!} alt="" draggable={false} />
         ) : (
           <Poster path={null} title={card.title} />
         )}
         {card.voteAverage ? <span className="badge public" aria-label={`Public ${average(card.voteAverage)} sur 10`}>{average(card.voteAverage)}</span> : null}
         <span className="swipe-hint left" style={{ opacity: Math.min(1, -dx / THROW) }}>Skip</span>
-        <span className="swipe-hint right" style={{ opacity: Math.min(1, dx / THROW) }}>À voir</span>
+        <span className="swipe-hint right" style={{ opacity: Math.min(1, dx / THROW) }}>{watch}</span>
         <div className="swipe-caption">
           <div>
             <strong>{card.title}</strong>
-            <small>{[typeLabel(card.type), card.year].filter(Boolean).join(', ')}</small>
+            <small>{[card.by ?? typeLabel(card.type), card.year].filter(Boolean).join(', ')}</small>
           </div>
           {info?.trailer && <Trailer youtubeKey={info.trailer} title={card.title} className="card-btn icon" iconOnly />}
         </div>
@@ -168,7 +182,7 @@ export function SwipeDeck({ uid, ratings, watchlist, skipped, kind = '', year = 
           <button type="button" className="primary" onClick={rate} disabled={!note || busy}>
             {busy ? '…' : note ? `Valider ${note}` : 'Valider'}
           </button>
-          <button type="button" onClick={toWatch} disabled={busy}>À voir</button>
+          <button type="button" onClick={toWatch} disabled={busy}>{watch}</button>
         </div>
         {failed && <p className="note error" role="alert">Ce n'est pas enregistré. Vérifie ta connexion et réessaie.</p>}
       </div>
@@ -182,22 +196,26 @@ export function SwipeDeck({ uid, ratings, watchlist, skipped, kind = '', year = 
 
 export function SwipePage() {
   const uid = useSession().user!.uid
-  const ratings = useRatings(uid)
-  const watchlist = useWatchlist(uid)
+  const mode = useMode()
+  const allRatings = useRatings(uid)
+  const allWatchlist = useWatchlist(uid)
+  const ratings = useMemo(() => allRatings && allRatings.filter((r) => inMode(mode, r)), [allRatings, mode])
+  const watchlist = useMemo(() => allWatchlist && allWatchlist.filter((w) => inMode(mode, w)), [allWatchlist, mode])
   const skipped = useSkipped(uid)
   const [kind, setKind] = useState<MediaType | ''>('')
   const [year, setYear] = useState(0)
+  const books = mode === 'livres'
   return (
     <section className="swipe">
       <h1>Noter</h1>
       <SearchTitles>
-        <KindPicker value={kind} onChange={setKind} />
-        <YearPicker value={year} onChange={setYear} />
+        {!books && <KindPicker value={kind} onChange={setKind} />}
+        {!books && <YearPicker value={year} onChange={setYear} />}
         {ratings === null || watchlist === null || skipped === null ? (
           <Loading><CardSkeleton /></Loading>
         ) : (
           // A new filter starts a fresh deck
-          <SwipeDeck key={`${kind}-${year}`} uid={uid} ratings={ratings} watchlist={watchlist} skipped={skipped} kind={kind} year={year} />
+          <SwipeDeck key={`${kind}-${year}`} uid={uid} ratings={ratings} watchlist={watchlist} skipped={skipped} kind={kind} year={year} books={books} />
         )}
       </SearchTitles>
     </section>

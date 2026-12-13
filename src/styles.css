@@ -97,8 +97,18 @@ button:disabled { opacity: 0.45; cursor: default; }
   color: var(--ink); background: color-mix(in srgb, var(--surface) 80%, transparent);
 }
 .account-link.active { color: var(--accent); }
+/* Films | Livres, left of the account button */
+.mode-switch {
+  position: absolute; top: calc(1.25rem + env(safe-area-inset-top)); right: calc(0.75rem + 44px + 0.375rem); z-index: 11;
+  display: flex; padding: 3px; border-radius: 999px; background: color-mix(in srgb, var(--surface) 80%, transparent);
+}
+.mode-switch button {
+  min-height: 38px; padding: 0 0.85rem; border: 0; border-radius: 999px; background: transparent;
+  color: var(--muted); font-weight: 700; font-size: 0.875rem; cursor: pointer;
+}
+.mode-switch button[aria-pressed='true'] { background: var(--accent); color: var(--on-accent); }
 @media (min-width: 900px) {
-  .account-link { position: fixed; }
+  .account-link, .mode-switch { position: fixed; }
   .tabs { position: sticky; inset: 0 0 auto 0; justify-content: center; gap: 0.5rem; border: 0; background: transparent; backdrop-filter: none; }
   .tabs a { flex: 0 0 auto; padding: 0.5rem 1.25rem; }
   .page { padding-bottom: 3rem; }
@@ -224,6 +234,8 @@ button:disabled { opacity: 0.45; cursor: default; }
   transition: transform 260ms cubic-bezier(0.16, 1, 0.3, 1); cursor: grab; background: var(--surface);
 }
 .swipe-poster { display: block; width: 100%; height: var(--card-h); object-fit: cover; object-position: center 20%; pointer-events: none; }
+.swipe-book { background-size: cover; background-position: center; }
+.swipe-book .swipe-poster { object-fit: contain; padding: 1.25rem 0 3.5rem; backdrop-filter: blur(24px) brightness(0.6); -webkit-backdrop-filter: blur(24px) brightness(0.6); }
 .swipe-caption {
   position: absolute; inset: auto 0 0; padding: 2.5rem 1rem 0.9rem; display: flex; align-items: flex-end; gap: 0.5rem; color: #fff;
   background: linear-gradient(transparent, rgb(10 8 18 / 0.85));

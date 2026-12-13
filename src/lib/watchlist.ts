@@ -9,8 +9,8 @@ export interface WatchItem extends Title { addedAt: number }
 const col = (uid: string) => collection(db, 'users', uid, 'watchlist')
 
 export const addToWatchlist = (uid: string, t: Title) => {
-  const { type, tmdbId, title, year, posterPath, genreIds } = t
-  return setDoc(doc(col(uid), ratingId(t)), { type, tmdbId, title, year, posterPath, genreIds, addedAt: Date.now() })
+  const { type, tmdbId, title, year, posterPath, genreIds, by } = t
+  return setDoc(doc(col(uid), ratingId(t)), { type, tmdbId, title, year, posterPath, genreIds, ...(by && { by }), addedAt: Date.now() })
 }
 export const removeFromWatchlist = (uid: string, id: string) => deleteDoc(doc(col(uid), id))
 

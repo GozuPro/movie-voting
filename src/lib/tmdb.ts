@@ -1,9 +1,12 @@
 export type MediaType = 'movie' | 'tv'
+/** What a title can be: a film or a series (TMDB), or a book (Google Books). */
+export type Kind = MediaType | 'book'
 
 export interface Title {
-  type: MediaType
-  tmdbId: number
+  type: Kind
+  tmdbId: number | string // TMDB id, or the Google Books volume id for a book
   title: string
+  by?: string // books: first author
   year: number | null
   posterPath: string | null
   genreIds: number[]
@@ -29,6 +32,9 @@ export interface TitleDetails extends Title {
   people: string[] // directors (films) or creators (series)
   runtime: number | null
   seasons: number | null
+  pages?: number | null // books
+  categories?: string[] // books: Google Books categories, in English
+  cover?: string | null // books: a larger cover, when Google has one
 }
 
 const API = 'https://api.themoviedb.org/3'
@@ -41,10 +47,14 @@ for (const k of Object.keys(globalThis.localStorage ?? {})) if (k.startsWith('tm
 
 /** TMDB answer passed through shape(), which keeps only what the app shows: that small result is what gets saved. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-async function get<T>(path: string, params: Record<string, string>, shape: (data: any) => T): Promise<T> {
+function get<T>(path: string, params: Record<string, string>, shape: (data: any) => T): Promise<T> {
   const qs = new URLSearchParams({ api_key: import.meta.env.VITE_TMDB_API_KEY ?? '', language: 'fr-FR', ...params })
-  const key = `${PREFIX}${path}?${new URLSearchParams(params)}`
-  const keep = path !== '/search/multi'
+  return fetchKept(`${PREFIX}${path}?${new URLSearchParams(params)}`, `${API}${path}?${qs}`, shape, path !== '/search/multi', 'TMDB')
+}
+
+/** Fetches url and keeps the shaped answer 12 hours under `key` (when `keep`); the same call in flight is shared. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export async function fetchKept<T>(key: string, url: string, shape: (data: any) => T, keep = true, name = 'API'): Promise<T> {
   if (keep) {
     try {
       const hit = JSON.parse(localStorage.getItem(key) ?? 'null')
@@ -52,8 +62,8 @@ async function get<T>(path: string, params: Record<string, string>, shape: (data
     } catch { /* unreadable entry: fetch again */ }
     if (pending.has(key)) return pending.get(key)
   }
-  const job = fetch(`${API}${path}?${qs}`).then(async (res) => {
-    if (!res.ok) throw new Error(`TMDB ${res.status}`)
+  const job = fetch(url).then(async (res) => {
+    if (!res.ok) throw new Error(`${name} ${res.status}`)
     const data = shape(await res.json())
     if (keep) {
       try { localStorage.setItem(key, JSON.stringify({ at: Date.now(), data })) } catch { forgetOld() }
@@ -66,7 +76,7 @@ async function get<T>(path: string, params: Record<string, string>, shape: (data
 
 /** Storage full: drop the saved TMDB answers, they will be fetched again. */
 function forgetOld() {
-  for (const k of Object.keys(localStorage)) if (k.startsWith(PREFIX)) localStorage.removeItem(k)
+  for (const k of Object.keys(localStorage)) if (k.startsWith(PREFIX) || k.startsWith('gb1:')) localStorage.removeItem(k)
 }
 
 const yearOf = (date?: string) => (date ? Number(date.slice(0, 4)) : null)
@@ -188,4 +198,6 @@ function toPersonDetails(r: any): PersonDetails {
 
 export const photoUrl = (path: string | null) => (path ? `https://image.tmdb.org/t/p/w185${path}` : null)
 
-export const posterUrl = (path: string | null, size: 'w342' | 'w780' = 'w342') => (path ? `https://image.tmdb.org/t/p/${size}${path}` : null)
+/** Books keep their cover's full address; TMDB posters only a path. */
+export const posterUrl = (path: string | null, size: 'w342' | 'w780' = 'w342') =>
+  !path ? null : path.startsWith('http') ? path : `https://image.tmdb.org/t/p/${size}${path}`
