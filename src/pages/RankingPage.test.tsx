@@ -44,3 +44,27 @@ test('a year needs more votes than the current one, all time far more; series ne
   expect(tmdb.minVotes('movie', 0, 2026)).toBe(2000)
   expect(tmdb.minVotes('tv', 2020, 2026)).toBe(75)
 })
+
+test('Oscars: winners from Wikidata, most recent first, shown by year without podium', async () => {
+  const awards = await import('../lib/awards')
+  vi.spyOn(tmdb, 'getBestRated').mockResolvedValue([])
+  const winners = vi.spyOn(awards, 'getWinners').mockResolvedValue([{ tmdbId: 11, year: 2024 }, { tmdbId: 12, year: 2023 }, { tmdbId: 13, year: 2022 }])
+  vi.spyOn(tmdb, 'getMovie').mockImplementation(async (id) => (id === 13 ? Promise.reject(new Error('TMDB 404')) : { ...t(id), year: id === 11 ? 2024 : 2023 }))
+  render(<MemoryRouter><Ranking ratings={[]} watchlist={[]} skipped={new Set()} /></MemoryRouter>)
+  await userEvent.click(screen.getByRole('button', { name: 'Oscars' }))
+  expect(winners).toHaveBeenCalledWith('Q102427')
+  expect(screen.getByRole('button', { name: 'Toutes années' })).toHaveAttribute('aria-pressed', 'true')
+  const links = await screen.findAllByRole('link')
+  expect(links.map((l) => l.getAttribute('aria-label'))).toEqual(['2024, Titre 11, public 7,9 sur 10', '2023, Titre 12, public 7,8 sur 10'])
+  expect(document.querySelector('.podium')).toBeNull()
+  await userEvent.click(screen.getByRole('button', { name: '2025' }))
+  expect(await screen.findByText('Aucun film de 2025 récompensé')).toBeInTheDocument()
+})
+
+test('Wikidata answer becomes TMDB ids with the film year, newest first', async () => {
+  const { toWinners } = await import('../lib/awards')
+  const b = (tmdb: string, y?: string) => ({ tmdb: { value: tmdb }, ...(y && { y: { value: y } }) })
+  expect(toWinners({ results: { bindings: [b('10', '1999'), b('x'), b('20', '2020'), b('30')] } })).toEqual([
+    { tmdbId: 20, year: 2020 }, { tmdbId: 10, year: 1999 }, { tmdbId: 30, year: null },
+  ])
+})

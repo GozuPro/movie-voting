@@ -76,7 +76,7 @@ export async function fetchKept<T>(key: string, url: string, shape: (data: any) 
 
 /** Storage full: drop the saved TMDB answers, they will be fetched again. */
 function forgetOld() {
-  for (const k of Object.keys(localStorage)) if (k.startsWith(PREFIX) || k.startsWith('gb1:')) localStorage.removeItem(k)
+  for (const k of Object.keys(localStorage)) if (k.startsWith(PREFIX) || k.startsWith('gb1:') || k.startsWith('wd1:')) localStorage.removeItem(k)
 }
 
 const yearOf = (date?: string) => (date ? Number(date.slice(0, 4)) : null)
@@ -113,6 +113,9 @@ export const getTopOfYear = (type: MediaType, year: number, page = 1): Promise<T
     page: String(page),
     [type === 'movie' ? 'primary_release_year' : 'first_air_date_year']: String(year),
   }, (d) => onlyTitles(d.results, type))
+
+/** A film by its TMDB id, light: title, year, poster and public rating. */
+export const getMovie = (id: number): Promise<Title> => get(`/movie/${id}`, {}, (r) => toTitle(r, 'movie'))
 
 /** Votes a title needs to enter the ranking: series get far fewer votes than films, and the current year has had less time. */
 export function minVotes(type: MediaType, year: number, thisYear = new Date().getFullYear()): number {
