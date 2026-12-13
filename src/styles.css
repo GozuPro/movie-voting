@@ -377,3 +377,38 @@ button.watch[aria-pressed='true'] { background: color-mix(in srgb, var(--accent)
 }
 .book-notes textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .book-notes-foot { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 0.6rem; }
+
+/* Classement: podium for the top three, then a numbered list */
+.podium { list-style: none; margin: 1.25rem 0 1.5rem; padding: 0; display: grid; grid-template-columns: 1fr 1.25fr 1fr; gap: 0.75rem; align-items: end; }
+.podium > :nth-child(1) { order: 2; }
+.podium > :nth-child(2) { order: 1; }
+.podium > :nth-child(3) { order: 3; }
+.podium > :not(:nth-child(1)) { padding-top: 1.75rem; }
+.podium a { display: grid; gap: 0.15rem; color: inherit; text-decoration: none; }
+.podium-poster { position: relative; display: block; margin-bottom: 1.1rem; }
+.podium-poster .poster { border-radius: 14px; box-shadow: var(--lift); }
+.podium-rank {
+  position: absolute; left: 50%; bottom: -1.1rem; transform: translateX(-50%);
+  display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 999px;
+  background: var(--ink); color: var(--bg); font-weight: 800; font-size: 1.125rem; font-variant-numeric: tabular-nums;
+  box-shadow: 0 0 0 3px var(--bg);
+}
+.podium > :nth-child(1) .podium-rank { width: 2.9rem; height: 2.9rem; font-size: 1.375rem; bottom: -1.35rem; background: var(--accent); color: var(--on-accent); }
+.podium > :nth-child(1) .podium-poster { margin-bottom: 1.4rem; }
+.podium-title { font-weight: 700; font-size: 0.875rem; line-height: 1.25; text-align: center; text-wrap: balance; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.podium .rank-score { justify-self: center; }
+.podium .rank-mine, .podium .rank-listed { position: absolute; top: 6px; right: 6px; }
+.rank-score { display: inline-flex; align-items: center; gap: 0.2rem; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--ink); }
+.rank-score svg { color: var(--accent); fill: currentColor; }
+.ranking { list-style: none; margin: 0; padding: 0; }
+.ranking a { display: flex; align-items: center; gap: 0.75rem; min-height: 88px; padding: 0.5rem 0; color: inherit; text-decoration: none; border-bottom: 1px solid var(--line); }
+.ranking a:active { transform: scale(0.98); }
+.rank-num { flex: none; width: 2rem; text-align: center; font-size: 1.25rem; font-weight: 800; letter-spacing: -0.02em; color: var(--muted); font-variant-numeric: tabular-nums; }
+.rank-text { flex: 1; min-width: 0; display: grid; }
+.rank-text strong { font-weight: 700; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rank-text small { color: var(--muted); font-size: 0.8125rem; }
+.rank-mine { flex: none; min-width: 2rem; padding: 0.1rem 0.45rem; text-align: center; border-radius: 8px; background: var(--accent); color: var(--on-accent); font-weight: 800; font-variant-numeric: tabular-nums; }
+.rank-listed { flex: none; display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 8px; color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--surface)); }
+.rank-skel { display: block; height: 72px; margin-top: 0.75rem; border-radius: 14px; }
+.rank-source { margin-top: 1.25rem; font-size: 0.8125rem; }
+@media (min-width: 700px) { .podium { max-width: 560px; margin-inline: auto; } }

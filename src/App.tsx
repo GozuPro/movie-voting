@@ -13,6 +13,7 @@ const MyTitlesPage = lazy(() => import('./pages/MyTitlesPage').then((m) => ({ de
 const SwipePage = lazy(() => import('./pages/SwipePage').then((m) => ({ default: m.SwipePage })))
 const AdminPage = lazy(() => import('./pages/AdminPage').then((m) => ({ default: m.AdminPage })))
 const ExportPage = lazy(() => import('./pages/ExportPage').then((m) => ({ default: m.ExportPage })))
+const RankingPage = lazy(() => import('./pages/RankingPage').then((m) => ({ default: m.RankingPage })))
 const PersonPage = lazy(() => import('./pages/PersonPage').then((m) => ({ default: m.PersonPage })))
 const AuthorPage = lazy(() => import('./pages/PersonPage').then((m) => ({ default: m.AuthorPage })))
 const TitlePage = lazy(() => import('./pages/TitlePage').then((m) => ({ default: m.TitlePage })))
@@ -24,7 +25,7 @@ function TitleRoute() {
 }
 
 /** Pages that show the account button; title sheets keep the top for their own controls. */
-const TOP_PAGES = ['/', '/noter', '/rafale', '/mes-titres', '/decouvrir', '/compte']
+const TOP_PAGES = ['/', '/noter', '/rafale', '/mes-titres', '/decouvrir', '/compte', '/classement']
 
 export function Shell() {
   const [mode, setMode] = useState<Mode>('films') // films at every opening
@@ -34,6 +35,7 @@ export function Shell() {
       <a className="skip" href="#contenu" onClick={(e) => { e.preventDefault(); document.getElementById('contenu')?.focus() }}>Aller au contenu</a>
       <nav className="tabs" aria-label="Navigation">
         <NavLink to="/" end>Découvrir</NavLink>
+        {mode === 'films' && <NavLink to="/classement">Classement</NavLink>}
         <NavLink to="/noter">Noter</NavLink>
         <NavLink to="/mes-titres">{mode === 'livres' ? 'Mes livres' : 'Mes titres'}</NavLink>
       </nav>
@@ -54,6 +56,7 @@ export function Shell() {
         <Suspense fallback={<p className="sr-only" aria-busy="true">Chargement…</p>}>
         <Routes>
           <Route path="/" element={<DiscoverPage />} />
+          <Route path="/classement" element={<RankingPage />} />
           <Route path="/noter" element={<SwipePage />} />
           <Route path="/mes-titres" element={<MyTitlesPage />} />
           <Route path="/decouvrir" element={<DiscoverPage />} />

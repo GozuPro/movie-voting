@@ -114,6 +114,22 @@ export const getTopOfYear = (type: MediaType, year: number, page = 1): Promise<T
     [type === 'movie' ? 'primary_release_year' : 'first_air_date_year']: String(year),
   }, (d) => onlyTitles(d.results, type))
 
+/** Votes a title needs to enter the ranking: series get far fewer votes than films, and the current year has had less time. */
+export function minVotes(type: MediaType, year: number, thisYear = new Date().getFullYear()): number {
+  const films = !year ? 2000 : year >= thisYear ? 100 : 300
+  return type === 'movie' ? films : films / 4
+}
+
+/** Best rated by the public (TMDB average) for a year, or of all time when year is 0. Documentaries and talk, news and reality shows left out. */
+export const getBestRated = (type: MediaType, year: number, page = 1): Promise<Title[]> =>
+  get(`/discover/${type}`, {
+    sort_by: 'vote_average.desc',
+    page: String(page),
+    'vote_count.gte': String(minVotes(type, year)),
+    without_genres: type === 'movie' ? '99' : '99|10763|10764|10767',
+    ...(year > 0 && { [type === 'movie' ? 'primary_release_year' : 'first_air_date_year']: String(year) }),
+  }, (d) => onlyTitles(d.results, type))
+
 /** Most-voted titles, page by page: the ones people are most likely to have seen. With `since`, only titles out that year or later. */
 export const getPopular = (type: MediaType, page: number, since?: number): Promise<Title[]> =>
   get(`/discover/${type}`, {
